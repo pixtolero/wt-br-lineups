@@ -52,7 +52,6 @@ IMG_DIR = br.CACHE_DIR / "img"
 IMG_DELAY = 0.25                    # reste sous la limite de 120 req/min par thread
 ROW_W = 270                         # largeur d'une ligne véhicule (image à gauche, texte à droite)
 THUMB_W, THUMB_H = 80, 50           # taille FIXE des vignettes (indépendante de l'image source)
-AIR_MAX = 3                         # nb max d'avions / d'hélicoptères affichés par lineup
 
 BANDS = [("all", None), ("1.0–3.0", (1.0, 3.0)), ("3.3–5.0", (3.3, 5.0)),
          ("5.3–7.0", (5.3, 7.0)), ("7.3–9.0", (7.3, 9.0)), ("9.3+", (9.3, 99.0))]
@@ -68,7 +67,7 @@ STRINGS = {
         "export": "Exporter en PDF", "prefs": "Préférences", "search_ph": "Nom de véhicule",
         "loading": "Chargement des véhicules…", "load_fail": "Échec du chargement",
         "empty": "Aucun lineup", "empty_desc": "Change de filtre ou de nation.",
-        "n_lineups": "{n} lineups", "n_vehicles": "{n} véhicules", "more": "+{n} autres",
+        "n_lineups": "{n} lineups", "n_vehicles": "{n} véhicules",
         "air_cas": "Avions CAS", "air_heli": "Hélicoptères",
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composition", "p_gap": "Écart de BR",
@@ -85,7 +84,7 @@ STRINGS = {
         "export": "Export to PDF", "prefs": "Preferences", "search_ph": "Vehicle name",
         "loading": "Loading vehicles…", "load_fail": "Couldn't load vehicles",
         "empty": "No lineups", "empty_desc": "Try another filter or nation.",
-        "n_lineups": "{n} lineups", "n_vehicles": "{n} vehicles", "more": "+{n} more",
+        "n_lineups": "{n} lineups", "n_vehicles": "{n} vehicles",
         "air_cas": "CAS aircraft", "air_heli": "Helicopters",
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composition", "p_gap": "BR gap",
@@ -102,7 +101,7 @@ STRINGS = {
         "export": "Als PDF exportieren", "prefs": "Einstellungen", "search_ph": "Fahrzeugname",
         "loading": "Fahrzeuge werden geladen…", "load_fail": "Laden fehlgeschlagen",
         "empty": "Keine Lineups", "empty_desc": "Wähle einen anderen Filter oder eine andere Nation.",
-        "n_lineups": "{n} Lineups", "n_vehicles": "{n} Fahrzeuge", "more": "+{n} weitere",
+        "n_lineups": "{n} Lineups", "n_vehicles": "{n} Fahrzeuge",
         "air_cas": "CAS-Flugzeuge", "air_heli": "Hubschrauber",
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marktplatz",
         "p_page": "Lineups", "p_comp": "Zusammenstellung", "p_gap": "BR-Abstand",
@@ -119,7 +118,7 @@ STRINGS = {
         "export": "Esporta in PDF", "prefs": "Preferenze", "search_ph": "Nome del veicolo",
         "loading": "Caricamento dei veicoli…", "load_fail": "Caricamento non riuscito",
         "empty": "Nessun lineup", "empty_desc": "Prova un altro filtro o un'altra nazione.",
-        "n_lineups": "{n} lineup", "n_vehicles": "{n} veicoli", "more": "+{n} altri",
+        "n_lineups": "{n} lineup", "n_vehicles": "{n} veicoli",
         "air_cas": "Aerei CAS", "air_heli": "Elicotteri",
         "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineup", "p_comp": "Composizione", "p_gap": "Scarto di BR",
@@ -136,7 +135,7 @@ STRINGS = {
         "export": "Exportar a PDF", "prefs": "Preferencias", "search_ph": "Nombre del vehículo",
         "loading": "Cargando vehículos…", "load_fail": "Error al cargar",
         "empty": "Sin lineups", "empty_desc": "Prueba con otro filtro u otra nación.",
-        "n_lineups": "{n} lineups", "n_vehicles": "{n} vehículos", "more": "+{n} más",
+        "n_lineups": "{n} lineups", "n_vehicles": "{n} vehículos",
         "air_cas": "Aviones CAS", "air_heli": "Helicópteros",
         "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composición", "p_gap": "Diferencia de BR",
@@ -153,7 +152,7 @@ STRINGS = {
         "export": "Экспорт в PDF", "prefs": "Настройки", "search_ph": "Название техники",
         "loading": "Загрузка техники…", "load_fail": "Не удалось загрузить данные",
         "empty": "Нет составов", "empty_desc": "Выберите другой фильтр или другую нацию.",
-        "n_lineups": "Составов: {n}", "n_vehicles": "Техники: {n}", "more": "ещё {n}",
+        "n_lineups": "Составов: {n}", "n_vehicles": "Техники: {n}",
         "air_cas": "Самолёты CAS", "air_heli": "Вертолёты",
         "tag_premium": "Премиум", "tag_event": "Ивент", "tag_pack": "Набор", "tag_market": "Маркет",
         "p_page": "Составы", "p_comp": "Состав", "p_gap": "Разница БР",
@@ -448,7 +447,8 @@ def fetch_image(vid, url):
 
 def air_companions(vehicles, lineup, opts):
     """Avions CAS / hélicoptères jouables avec ce lineup (même fenêtre de BR),
-    sous forme [(clé_titre, [véhicules], total)]. Vide si CAS / hélico sont désactivés."""
+    sous forme [(clé_titre, [véhicules])], liste complète triée par BR décroissant.
+    Vide si CAS / hélico sont désactivés."""
     top, gap = lineup["top_br"], opts.br_gap
     taken = {v["id"] for v in lineup["vehicles"]}
     groups = []
@@ -463,7 +463,7 @@ def air_companions(vehicles, lineup, opts):
                 and (opts.include_premium or not v["premium"])]
         pool.sort(key=lambda v: (-v["br"], v["id"]))
         if pool:
-            groups.append((key, pool[:AIR_MAX], len(pool)))
+            groups.append((key, pool))
     return groups
 
 
@@ -787,14 +787,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _air_column(self, groups, gen):
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                       valign=Gtk.Align.START, width_request=ROW_W)
-        for i, (key, items, total) in enumerate(groups):
+        for i, (key, items) in enumerate(groups):
             col.append(Gtk.Label(label=self.t(key), xalign=0, margin_top=0 if i == 0 else 8,
                                  css_classes=["heading"]))
             for v in items:
                 col.append(self._vehicle_row(v, gen))
-            if total > len(items):
-                col.append(Gtk.Label(label=self.t("more", n=total - len(items)), xalign=0,
-                                     css_classes=["dim-label", "vclass"]))
         return col
 
     def _image_ready(self, stack, pic, path, gen):
