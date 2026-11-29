@@ -17,7 +17,7 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 - **Styled PDF report**: cover page with nation index and page references, one section per nation, purple BR badges, two-column layout, atomic lineup blocks (never split across pages). Pure Python stdlib — no reportlab, no pip.
 - **GTK4 GUI** (libadwaita): nation sidebar with flags, BR-band filters, name search, vehicle thumbnails fetched in the background, origin-country flags (sub-trees like Greek vehicles in the Israeli tree), Premium/Event/Pack tags, CAS/helicopter companion column per lineup.
 - **Smart cleaning**: SPAA systems (FCS + launcher + radar + command post) fused into one entry, tutorial/killstreak/event-junk filtered, marketplace 3D skins deduplicated.
-- **i18n**: French / English / German interface, preferences saved.
+- **i18n**: English, French, German, Italian, Spanish and Russian interface, preferences saved.
 - **Offline-friendly**: vehicle list cached locally with TTL; falls back to the stale cache if the API is down.
 
 ## Installation

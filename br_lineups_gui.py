@@ -60,7 +60,8 @@ BANDS = [("all", None), ("1.0–3.0", (1.0, 3.0)), ("3.3–5.0", (3.3, 5.0)),
 # --------------------------------------------------------------------------- #
 #  Langues                                                                     #
 # --------------------------------------------------------------------------- #
-LANG_NAMES = {"fr": "Français", "en": "English", "de": "Deutsch"}
+LANG_NAMES = {"fr": "Français", "en": "English", "de": "Deutsch", "it": "Italiano",
+              "es": "Español", "ru": "Русский"}
 STRINGS = {
     "fr": {
         "all": "Tout", "nations": "Nations", "search": "Rechercher", "refresh": "Actualiser depuis l'API",
@@ -113,6 +114,57 @@ STRINGS = {
         "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
         "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
     },
+    "it": {
+        "all": "Tutti", "nations": "Nazioni", "search": "Cerca", "refresh": "Aggiorna dall'API",
+        "export": "Esporta in PDF", "prefs": "Preferenze", "search_ph": "Nome del veicolo",
+        "loading": "Caricamento dei veicoli…", "load_fail": "Caricamento non riuscito",
+        "empty": "Nessun lineup", "empty_desc": "Prova un altro filtro o un'altra nazione.",
+        "n_lineups": "{n} lineup", "n_vehicles": "{n} veicoli", "more": "+{n} altri",
+        "air_cas": "Aerei CAS", "air_heli": "Elicotteri",
+        "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
+        "p_page": "Lineup", "p_comp": "Composizione", "p_gap": "Scarto di BR",
+        "p_gap_sub": "0.4 = un livello di BR, 1.0 = finestra di matchmaking",
+        "p_slots": "Slot (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_incl": "Includi", "p_prem": "Veicoli premium, pack ed evento",
+        "p_cas": "CAS (caccia, attaccanti, bombardieri)", "p_heli": "Elicotteri",
+        "p_ui": "Interfaccia", "p_lang": "Lingua",
+        "t_refreshed": "Dati aggiornati", "t_slot": "Slot sconosciuto: {s}",
+        "t_pdf_ok": "PDF salvato: {n}", "t_pdf_ko": "Esportazione non riuscita: {e}",
+    },
+    "es": {
+        "all": "Todo", "nations": "Naciones", "search": "Buscar", "refresh": "Actualizar desde la API",
+        "export": "Exportar a PDF", "prefs": "Preferencias", "search_ph": "Nombre del vehículo",
+        "loading": "Cargando vehículos…", "load_fail": "Error al cargar",
+        "empty": "Sin lineups", "empty_desc": "Prueba con otro filtro u otra nación.",
+        "n_lineups": "{n} lineups", "n_vehicles": "{n} vehículos", "more": "+{n} más",
+        "air_cas": "Aviones CAS", "air_heli": "Helicópteros",
+        "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
+        "p_page": "Lineups", "p_comp": "Composición", "p_gap": "Diferencia de BR",
+        "p_gap_sub": "0.4 = un escalón de BR, 1.0 = ventana de emparejamiento",
+        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_incl": "Incluir", "p_prem": "Vehículos premium, de pack y de evento",
+        "p_cas": "CAS (cazas, atacantes, bombarderos)", "p_heli": "Helicópteros",
+        "p_ui": "Interfaz", "p_lang": "Idioma",
+        "t_refreshed": "Datos actualizados", "t_slot": "Slot desconocido: {s}",
+        "t_pdf_ok": "PDF guardado: {n}", "t_pdf_ko": "Error al exportar: {e}",
+    },
+    "ru": {
+        "all": "Все", "nations": "Нации", "search": "Поиск", "refresh": "Обновить из API",
+        "export": "Экспорт в PDF", "prefs": "Настройки", "search_ph": "Название техники",
+        "loading": "Загрузка техники…", "load_fail": "Не удалось загрузить данные",
+        "empty": "Нет составов", "empty_desc": "Выберите другой фильтр или другую нацию.",
+        "n_lineups": "Составов: {n}", "n_vehicles": "Техники: {n}", "more": "ещё {n}",
+        "air_cas": "Самолёты CAS", "air_heli": "Вертолёты",
+        "tag_premium": "Премиум", "tag_event": "Ивент", "tag_pack": "Набор", "tag_market": "Маркет",
+        "p_page": "Составы", "p_comp": "Состав", "p_gap": "Разница БР",
+        "p_gap_sub": "0.4 = одна ступень БР, 1.0 = окно подбора боёв",
+        "p_slots": "Слоты (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_incl": "Включать", "p_prem": "Премиумная, наборная и ивентовая техника",
+        "p_cas": "CAS (истребители, штурмовики, бомбардировщики)", "p_heli": "Вертолёты",
+        "p_ui": "Интерфейс", "p_lang": "Язык",
+        "t_refreshed": "Данные обновлены", "t_slot": "Неизвестный слот: {s}",
+        "t_pdf_ok": "PDF сохранён: {n}", "t_pdf_ko": "Ошибка экспорта: {e}",
+    },
 }
 NATIONS_FR = {"usa": "États-Unis", "germany": "Allemagne", "ussr": "URSS / Russie",
               "britain": "Grande-Bretagne", "japan": "Japon", "china": "Chine", "italy": "Italie",
@@ -124,12 +176,20 @@ NATIONS_DE = {"usa": "USA", "germany": "Deutschland", "ussr": "UdSSR / Russland"
               "france": "Frankreich", "sweden": "Schweden", "israel": "Israel"}
 
 
+NATIONS_IT = {"usa": "USA", "germany": "Germania", "ussr": "URSS / Russia", "britain": "Gran Bretagna",
+              "japan": "Giappone", "china": "Cina", "italy": "Italia", "france": "Francia",
+              "sweden": "Svezia", "israel": "Israele"}
+NATIONS_ES = {"usa": "EE. UU.", "germany": "Alemania", "ussr": "URSS / Rusia", "britain": "Gran Bretaña",
+              "japan": "Japón", "china": "China", "italy": "Italia", "france": "Francia",
+              "sweden": "Suecia", "israel": "Israel"}
+NATIONS_RU = {"usa": "США", "germany": "Германия", "ussr": "СССР / Россия", "britain": "Великобритания",
+              "japan": "Япония", "china": "Китай", "italy": "Италия", "france": "Франция",
+              "sweden": "Швеция", "israel": "Израиль"}
+NATIONS_BY_LANG = {"fr": NATIONS_FR, "de": NATIONS_DE, "it": NATIONS_IT, "es": NATIONS_ES, "ru": NATIONS_RU}
+
+
 def nation_label(code, lang):
-    if lang == "fr":
-        return NATIONS_FR.get(code, code)
-    if lang == "de":
-        return NATIONS_DE.get(code, code)
-    return br.NATION_LABELS.get(code, code)
+    return NATIONS_BY_LANG.get(lang, {}).get(code) or br.NATION_LABELS.get(code, code)
 
 
 # --------------------------------------------------------------------------- #
@@ -148,7 +208,7 @@ FLAGS_FILE = _config_dir() / "flags.json"
 def default_lang():
     import os
     loc = (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").lower()
-    return "fr" if loc.startswith("fr") else "de" if loc.startswith("de") else "en"
+    return next((c for c in STRINGS if c != "en" and loc.startswith(c)), "en")
 
 
 def load_settings():
