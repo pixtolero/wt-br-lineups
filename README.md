@@ -6,10 +6,8 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 
 > ⚠️ Not affiliated with, or endorsed by, Gaijin Entertainment.
 
-<!-- Screenshots: drop a GUI capture and one PDF page here before publishing
 ![GUI screenshot](screenshots/gui.png)
 ![PDF sample](screenshots/pdf.png)
--->
 
 ## Features
 
