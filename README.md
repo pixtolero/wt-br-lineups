@@ -17,12 +17,14 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 - **Styled PDF report**: cover page with nation index and page references, one section per nation, purple BR badges, two-column layout, atomic lineup blocks (never split across pages). Pure Python stdlib — no reportlab, no pip.
 - **GTK4 GUI** (libadwaita): nation sidebar with flags, BR-band filters, name search, vehicle thumbnails fetched in the background, origin-country flags (sub-trees like Greek vehicles in the Israeli tree), Premium/Event/Pack tags, CAS/helicopter companion column per lineup.
 - **Smart cleaning**: SPAA systems (FCS + launcher + radar + command post) fused into one entry, tutorial/killstreak/event-junk filtered, marketplace 3D skins deduplicated.
-- **i18n**: French / English interface, preferences saved.
+- **i18n**: French / English / German interface, preferences saved.
 - **Offline-friendly**: vehicle list cached locally with TTL; falls back to the stale cache if the API is down.
 
 ## Installation
 
-### GUI (GTK4 / libadwaita, system packages only — no pip)
+### 1. Dependencies (GUI only)
+
+System packages only — no pip:
 
 ```bash
 # Fedora
@@ -35,23 +37,60 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
 sudo pacman -S python-gobject gtk4 libadwaita
 ```
 
-Emojis (flags, tags) need an emoji font, e.g. `noto-fonts-emoji`.
+Emojis (flags, tags) need an emoji font, e.g. `noto-fonts-emoji`. The CLI needs nothing: `br_lineups.py` is pure Python 3 stdlib.
 
-### CLI
+### 2. Install the app (recommended)
 
-Nothing to install: `br_lineups.py` is pure Python 3 stdlib.
+```bash
+git clone https://github.com/pixtolero/wt-br-lineups.git
+cd wt-br-lineups
+./install.sh
+```
+
+The install is **per-user: no sudo, nothing outside your home directory**. It adds:
+
+| What | Where |
+|---|---|
+| The two Python scripts | `~/.local/share/wt-br-lineups/` |
+| Launcher (`wt-br-lineups`) | `~/.local/bin/` |
+| Menu entry ("WT BR Lineups") | `~/.local/share/applications/io.github.pixtolero.WtBrLineups.desktop` |
+| Icon (48 to 512 px) | `~/.local/share/icons/hicolor/<size>/apps/` |
+
+(`$XDG_DATA_HOME` and `$XDG_BIN_HOME` are honored if set.) The script warns if GTK4 / libadwaita are missing, but installs anyway.
+
+To **update**, `git pull` and run `./install.sh` again.
+
+### Run without installing
+
+Keep both scripts in the same folder (`br_lineups_gui.py` imports `br_lineups.py`) and run `python3 br_lineups_gui.py`.
+
+## Uninstall
+
+```bash
+./install.sh --uninstall   # removes the app, keeps your cache and settings
+./install.sh --purge       # removes the app AND the cache and settings
+```
+
+`--uninstall` deletes the scripts, launcher, menu entry and icons listed above. Your vehicle/image cache (`~/.cache/wt_lineups`) and settings (`~/.config/wt_lineups`) are kept, so a later reinstall starts instantly. `--purge` deletes those two folders as well.
+
+If you already deleted the cloned repository, remove the files by hand:
+
+```bash
+rm -rf ~/.local/share/wt-br-lineups ~/.local/bin/wt-br-lineups
+rm -f ~/.local/share/applications/io.github.pixtolero.WtBrLineups.desktop
+rm -f ~/.local/share/icons/hicolor/*/apps/io.github.pixtolero.WtBrLineups.png
+rm -rf ~/.cache/wt_lineups ~/.config/wt_lineups      # optional: cache and settings
+```
 
 ## Usage
 
-Copy both scripts into the same folder (`br_lineups_gui.py` imports `br_lineups.py`).
-
 ### GUI
 
-```bash
-python3 br_lineups_gui.py
-```
+Launch **WT BR Lineups** from your application menu, or run `wt-br-lineups`. From a source checkout: `python3 br_lineups_gui.py`.
 
 ### CLI
+
+Run from the repository folder (or from `~/.local/share/wt-br-lineups/` once installed):
 
 ```bash
 python3 br_lineups.py --update                                   # force re-download
@@ -81,7 +120,7 @@ python3 br_lineups.py --country all --include-premium --cas --heli --pdf full.pd
 Vehicle origin flags (e.g. Greek vehicles in the Israeli tree) are inferred from the identifier. To audit what the API really provides:
 
 ```bash
-python3 br_lineups_gui.py --prefixes
+wt-br-lineups --prefixes          # or: python3 br_lineups_gui.py --prefixes
 ```
 
 To override a flag, edit `~/.config/wt_lineups/flags.json` — by exact identifier or by prefix:
