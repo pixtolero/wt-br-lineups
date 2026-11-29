@@ -60,7 +60,7 @@ BANDS = [("all", None), ("1.0–3.0", (1.0, 3.0)), ("3.3–5.0", (3.3, 5.0)),
 # --------------------------------------------------------------------------- #
 #  Langues                                                                     #
 # --------------------------------------------------------------------------- #
-LANG_NAMES = {"fr": "Français", "en": "English"}
+LANG_NAMES = {"fr": "Français", "en": "English", "de": "Deutsch"}
 STRINGS = {
     "fr": {
         "all": "Tout", "nations": "Nations", "search": "Rechercher", "refresh": "Actualiser depuis l'API",
@@ -96,15 +96,39 @@ STRINGS = {
         "t_refreshed": "Data refreshed", "t_slot": "Unknown slot: {s}",
         "t_pdf_ok": "PDF saved: {n}", "t_pdf_ko": "Export failed: {e}",
     },
+    "de": {
+        "all": "Alle", "nations": "Nationen", "search": "Suchen", "refresh": "Von der API aktualisieren",
+        "export": "Als PDF exportieren", "prefs": "Einstellungen", "search_ph": "Fahrzeugname",
+        "loading": "Fahrzeuge werden geladen…", "load_fail": "Laden fehlgeschlagen",
+        "empty": "Keine Lineups", "empty_desc": "Wähle einen anderen Filter oder eine andere Nation.",
+        "n_lineups": "{n} Lineups", "n_vehicles": "{n} Fahrzeuge", "more": "+{n} weitere",
+        "air_cas": "CAS-Flugzeuge", "air_heli": "Hubschrauber",
+        "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marktplatz",
+        "p_page": "Lineups", "p_comp": "Zusammenstellung", "p_gap": "BR-Abstand",
+        "p_gap_sub": "0.4 = eine BR-Stufe, 1.0 = Matchmaking-Fenster",
+        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_incl": "Einbeziehen", "p_prem": "Premium-, Pack- und Event-Fahrzeuge",
+        "p_cas": "CAS (Jäger, Schlachtflugzeuge, Bomber)", "p_heli": "Hubschrauber",
+        "p_ui": "Oberfläche", "p_lang": "Sprache",
+        "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
+        "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
+    },
 }
 NATIONS_FR = {"usa": "États-Unis", "germany": "Allemagne", "ussr": "URSS / Russie",
               "britain": "Grande-Bretagne", "japan": "Japon", "china": "Chine", "italy": "Italie",
               "france": "France", "sweden": "Suède", "israel": "Israël"}
 
 
+NATIONS_DE = {"usa": "USA", "germany": "Deutschland", "ussr": "UdSSR / Russland",
+              "britain": "Großbritannien", "japan": "Japan", "china": "China", "italy": "Italien",
+              "france": "Frankreich", "sweden": "Schweden", "israel": "Israel"}
+
+
 def nation_label(code, lang):
     if lang == "fr":
         return NATIONS_FR.get(code, code)
+    if lang == "de":
+        return NATIONS_DE.get(code, code)
     return br.NATION_LABELS.get(code, code)
 
 
@@ -124,7 +148,7 @@ FLAGS_FILE = _config_dir() / "flags.json"
 def default_lang():
     import os
     loc = (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").lower()
-    return "fr" if loc.startswith("fr") else "en"
+    return "fr" if loc.startswith("fr") else "de" if loc.startswith("de") else "en"
 
 
 def load_settings():
