@@ -847,7 +847,7 @@ class MainWindow(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.wtlineups", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        super().__init__(application_id="io.github.pixtolero.WtBrLineups", flags=Gio.ApplicationFlags.FLAGS_NONE)
 
     def do_activate(self):
         prov = Gtk.CssProvider()
