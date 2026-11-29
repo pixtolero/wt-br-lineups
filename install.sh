@@ -9,7 +9,7 @@
 #   ~/.local/share/wt-br-lineups/                 the two Python scripts
 #   ~/.local/bin/wt-br-lineups                    launcher
 #   ~/.local/share/applications/<app-id>.desktop  menu entry
-#   ~/.local/share/icons/hicolor/scalable/apps/   icon
+#   ~/.local/share/icons/hicolor/<size>/apps/     icon (PNG, 48 to 512 px)
 set -euo pipefail
 
 APP_ID="io.github.pixtolero.WtBrLineups"
@@ -23,19 +23,21 @@ BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 LAUNCHER="$BIN_DIR/$NAME"
 DESKTOP_DIR="$DATA_HOME/applications"
 DESKTOP_FILE="$DESKTOP_DIR/$APP_ID.desktop"
-ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
-ICON_FILE="$ICON_DIR/$APP_ID.svg"
+ICON_THEME="$DATA_HOME/icons/hicolor"
+ICON_SIZES="48 64 128 256 512"
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 refresh_caches() {
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
-    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$DATA_HOME/icons/hicolor" 2>/dev/null || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$ICON_THEME" 2>/dev/null || true
 }
 
 uninstall() {
     rm -rf "$APP_DIR"
-    rm -f "$LAUNCHER" "$DESKTOP_FILE" "$ICON_FILE"
+    rm -f "$LAUNCHER" "$DESKTOP_FILE"
+    for s in $ICON_SIZES; do rm -f "$ICON_THEME/${s}x${s}/apps/$APP_ID.png"; done
+    rm -f "$ICON_THEME/scalable/apps/$APP_ID.svg"        # icon from earlier versions
     refresh_caches
     echo "Uninstalled $NAME."
 }
@@ -64,7 +66,7 @@ case "${1:-}" in
 esac
 
 for f in br_lineups.py br_lineups_gui.py \
-         "packaging/$APP_ID.desktop" "packaging/$APP_ID.svg"; do
+         "packaging/$APP_ID.desktop" "packaging/icons/512x512/$APP_ID.png"; do
     [ -f "$SRC/$f" ] || { echo "Missing $f next to install.sh" >&2; exit 1; }
 done
 
@@ -83,9 +85,13 @@ Continuing the installation anyway.
 MSG
 fi
 
-mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
+mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR"
 install -m 644 "$SRC/br_lineups.py" "$SRC/br_lineups_gui.py" "$APP_DIR/"
-install -m 644 "$SRC/packaging/$APP_ID.svg" "$ICON_FILE"
+for s in $ICON_SIZES; do
+    mkdir -p "$ICON_THEME/${s}x${s}/apps"
+    install -m 644 "$SRC/packaging/icons/${s}x${s}/$APP_ID.png" "$ICON_THEME/${s}x${s}/apps/$APP_ID.png"
+done
+rm -f "$ICON_THEME/scalable/apps/$APP_ID.svg"            # icon from earlier versions
 
 cat > "$LAUNCHER" <<EOF
 #!/usr/bin/env bash
