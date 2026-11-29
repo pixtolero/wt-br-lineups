@@ -1,0 +1,829 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+br_lineups.py — War Thunder Ground RB lineups + styled PDF report.
+
+Data source (v4.2.1):
+    WarThunder-Vehicles-API — https://wtvehiclesapi.duckdns.org/
+    (open source: https://github.com/Sgambe33/WarThunder-Vehicles-API — data mined from
+    the game files after every update; the official wiki only lists BR on individual pages).
+
+    GET /api/vehicles?limit=200&page=N[&country=...&type=...&isPremium=true]
+    Per vehicle: identifier, country, vehicle_type, vehicle_sub_types, era,
+      arcade_br, realistic_br, realistic_ground_br, simulator_br, simulator_ground_br,
+      event, is_premium, is_pack, on_marketplace, squadron_vehicle
+
+    Ground vehicles use realistic_ground_br (= ground RB BR).
+    Aircraft/helicopters in a CAS slot ALSO use realistic_ground_br — the BR they have
+    in Ground RB battles, exactly what a lineup needs.
+
+    Rate limits: 120 req/min burst, 10k req/72h. Pages are fetched with a delay and cached
+    in ~/.cache/wt_lineups (override with $WT_LINEUPS_CACHE).
+
+Presentation (v4.2.1, stdlib-only PDF):
+    * Cover page: title banner, generation date, summary stats, nation index WITH page
+      references (cover is built last so page numbers are always correct).
+    * One page section per nation: colored header band with nation name + lineup count.
+    * Two-column layout: each Top BR gets a purple BR badge and a mini-table
+      (Name | Class | BR) with alternating row shading; top vehicle in bold.
+      Lineup blocks are atomic: never split across a page or column boundary.
+
+v4.3 fixes (code review):
+    * --slots was passed through str.capitalize(): "MBT,TD,SPAA" became "Mbt,Td,Spaa", which never
+      matched a vehicle class, so only "Light"/"Heavy" slots worked and every other slot silently fell
+      back to "best BR of any class". Slots are now matched case-insensitively.
+    * --heli was parsed but never used, and --cas also let helicopters in. Now --cas = fighters +
+      attackers/bombers, --heli = helicopters, independently.
+    * Israel added (the PixtoMonitor menu offered it, argparse rejected it).
+    * Class detection no longer splits on "_" (keys like "light_tank" could never match).
+    * The vehicle cache expires (default 24 h, $WT_LINEUPS_CACHE_TTL_H) and is written atomically;
+      if the API is down the stale cache is used instead of failing.
+    * PDF cover shows the REAL --br-gap; continuation pages repeat the nation name.
+    * Malformed --range is now an error instead of being silently ignored.
+
+v4.2.1 fix (user screenshot: "Begleitpanzer 57" rendered inside the nation band):
+    The full-width nation band lowered the cursor of column 1, but when flow jumped to
+    column 2 the cursor was reset to the very top of the page, ignoring the band. The
+    first block of the right column was therefore painted OVER the band. Fixed by
+    tracking col_top (usable top below the band) and resuming column 2 from there.
+
+v4.2 fixes (found by inspecting the user's generated full_lineups.pdf):
+    * Orphan blocks eliminated: block height (badge + rows + gap) is reserved BEFORE
+      drawing, so a lineup can no longer sit with its heading on one page and its
+      vehicles on the next.
+    * CONTENTS now shows the page span of each nation section.
+    * Name casing: digit-led designations uppercased ("Leopard 2a7v" -> "Leopard
+      2A7V", "Strv 122b Plss" -> "Strv 122B PLSS", "Ztz 99a" -> "ZTZ-99A");
+      known acronyms uppercased ("Vbci" -> "VBCI", "Msc" -> "MSC", "Ags" -> "AGS").
+    * Marketplace 3D skins ("kit_3rank") blacklisted — they duplicated real vehicles
+      at identical BRs.
+
+v4.1 fixes:
+    * BR column no longer overflows its column (right-alignment was computed 28pt past
+      the column edge, colliding with the next column's names).
+    * Country prefix stripping harmonized (us_, ger_ now stripped like the others).
+
+v3 fixes retained:
+    * Display names: "fr_leclerc_s1" -> "Leclerc S1".
+    * SPAA systems fused: "xxx_fcs" + "xxx_launcher" (+ radar/command post) appear once.
+    * Junk filtered: *_tutorial, *_event, *_promo, yt_cup, killstreaks, April Fools tanks;
+      event vehicles behave like premiums (excluded unless --include-premium).
+
+Usage:
+    python br_lineups.py --update                              # force re-download
+    python br_lineups.py --inspect                             # countries/types seen + junk report
+    python br_lineups.py --inspect panther                     # show data for one vehicle
+    python br_lineups.py --country germany --pdf lineups.pdf
+    python br_lineups.py --country all --br-gap 0.4            # strict one-BR-step windows (default)
+    python br_lineups.py --country usa --br-gap 1.0            # classic ±1.0 RB matchmaking window
+    python br_lineups.py --country all --pdf out.pdf --json --out lineups.json
+    python br_lineups.py --country all --include-premium --cas --heli --pdf full.pdf
+
+Lineup rule: for every top BR B of a nation, vehicles with B - br-gap <= BR <= B form a
+candidate pool; --slots composes a preset from that pool (MBT, MBT, TD, Light, SPAA by default).
+Adjacent top BRs share vehicles by design (overlapping 0.4 windows).
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+API_BASE = "https://wtvehiclesapi.duckdns.org"
+CACHE_DIR = Path(os.environ.get("WT_LINEUPS_CACHE", Path.home() / ".cache" / "wt_lineups"))
+CACHE_FILE = CACHE_DIR / "vehicles_all.json"
+PAGE_SIZE = 200          # API hard cap
+PAGE_DELAY = 0.7         # stay well under the 120 req/min burst limit
+CACHE_TTL_H = float(os.environ.get("WT_LINEUPS_CACHE_TTL_H", "24"))   # 0 = never expire
+
+COUNTRIES = ["usa", "germany", "ussr", "britain", "japan", "china", "italy", "france", "sweden", "israel"]
+COUNTRY_ALIASES = {
+    "usa": "usa", "us": "usa", "america": "usa",
+    "germany": "germany", "ger": "germany",
+    "ussr": "ussr", "russia": "ussr",
+    "britain": "britain", "greatbritain": "britain", "uk": "britain", "england": "britain",
+    "japan": "japan", "jp": "japan",
+    "china": "china", "cn": "china",
+    "italy": "italy", "it": "italy",
+    "france": "france", "fr": "france",
+    "sweden": "sweden", "sw": "sweden",
+    "israel": "israel", "il": "israel",
+}
+
+CLASS_TOKENS = {
+    "lighttank": "Light", "light_tank": "Light",
+    "mediumtank": "MBT", "medium_tank": "MBT", "mbt": "MBT", "mainbattletank": "MBT",
+    "heavytank": "Heavy", "heavy_tank": "Heavy",
+    "tankdestroyer": "TD", "tank_destroyer": "TD", "td": "TD", "assaultgun": "TD",
+    "selfpropelledantiaircraftgun": "SPAA", "self_propelled_antiaircraft_gun": "SPAA",
+    "spaa": "SPAA", "antiaircraft": "SPAA",
+    "fighter": "Fighter", "jet_fighter": "Fighter", "interceptor": "Fighter",
+    "attacker": "CAS", "attack_aircraft": "CAS", "strike_aircraft": "CAS",
+    "bomber": "CAS", "naval_bomber": "CAS", "torpedo_bomber": "CAS", "dive_bomber": "CAS",
+    "frontline_bomber": "CAS", "strategic_bomber": "CAS",
+    "helicopter": "Heli", "attack_helicopter": "Heli", "utility_helicopter": "Heli",
+    "gunship_helicopter": "Heli", "naval_helicopter": "Heli",
+}
+GROUND_CLASSES = {"Light", "MBT", "Heavy", "TD", "SPAA"}
+AIR_CLASSES = {"Fighter", "CAS", "Heli"}
+CAS_CLASSES = {"Fighter", "CAS"}      # enabled by --cas
+HELI_CLASSES = {"Heli"}               # enabled by --heli
+# Canonical class names, keyed by UPPERCASE, so --slots is case-insensitive.
+CLASS_CANON = {c.upper(): c for c in GROUND_CLASSES | AIR_CLASSES}
+
+DEFAULT_SLOTS = ["MBT", "MBT", "TD", "Light", "SPAA"]
+
+BLACKLIST_PATTERNS = [
+    r"_tutorial$", r"killstreak", r"_promo$", r"_trb$", r"_event$", r"yt_cup",
+    r"^sdi_", r"^destroyer_", r"^garford_putilov$",
+    r"kit_3rank",                # marketplace 3D skins duplicating real vehicles
+]
+SYSTEM_SUFFIXES = ("_fcs", "_launcher", "_radar", "_command_post")
+
+log = lambda msg: print(msg, file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- #
+#  Data loading                                                                #
+# --------------------------------------------------------------------------- #
+def api_get(path, retries=3):
+    url = API_BASE + path
+    req = urllib.request.Request(url, headers={"User-Agent": "br_lineups/4.3 (+lineup generator)"})
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            log(f"[warn] {url} -> {e} (attempt {attempt}/{retries})")
+            if attempt < retries:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"failed to fetch {url}")
+
+
+def _read_cache():
+    """Cached vehicle list, or None if missing/corrupt."""
+    try:
+        data = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) and data else None
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_age_hours():
+    try:
+        return (time.time() - CACHE_FILE.stat().st_mtime) / 3600
+    except OSError:
+        return None
+
+
+def load_vehicles(force=False):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cached = _read_cache() if CACHE_FILE.exists() else None
+    age = _cache_age_hours()
+    fresh = cached is not None and (CACHE_TTL_H <= 0 or (age is not None and age < CACHE_TTL_H))
+    if fresh and not force:
+        log(f"[cache] {CACHE_FILE} ({CACHE_FILE.stat().st_size/1e6:.1f} MB, {age:.1f} h old) — --update to refresh")
+        return cached
+    if cached is not None and not force:
+        log(f"[cache] stale ({age:.0f} h > {CACHE_TTL_H:g} h) — refreshing from the API")
+
+    log("[dl] fetching full vehicle list from the API…")
+    all_vehicles = []
+    page = 0
+    try:
+        while True:
+            batch = api_get(f"/api/vehicles?limit={PAGE_SIZE}&page={page}")
+            if not isinstance(batch, list) or not batch:
+                break
+            all_vehicles.extend(batch)
+            log(f"[dl] page {page}: {len(batch)} vehicles (total {len(all_vehicles)})")
+            if len(batch) < PAGE_SIZE:
+                break
+            page += 1
+            time.sleep(PAGE_DELAY)
+    except RuntimeError as exc:
+        log(f"[warn] download failed: {exc}")
+        all_vehicles = []
+    if not all_vehicles:
+        if cached is not None:
+            log("[warn] API unavailable — falling back to the STALE cache (BR may be outdated)")
+            return cached
+        raise RuntimeError("API returned no vehicles — service down or blocked?")
+    tmp = CACHE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(all_vehicles), encoding="utf-8")
+    tmp.replace(CACHE_FILE)      # atomic: an interrupted write can't corrupt the cache
+    log(f"[ok] cached {len(all_vehicles)} vehicles -> {CACHE_FILE}")
+    return all_vehicles
+
+
+# --------------------------------------------------------------------------- #
+#  Display names                                                               #
+# --------------------------------------------------------------------------- #
+ROMAN = {"ii", "iii", "iv", "vi", "vii", "viii", "ix", "xi", "xii", "xiii"}
+NO_MERGE = {"type"}
+PREFIX_RE = re.compile(r"^(usa|us|germ|ger|ussr|uk|jp|cn|fr|it|sw|il|is)_")
+LETTER_LED = re.compile(r"[a-z]{1,3}\d[a-z0-9]*")
+DIGIT_LED = re.compile(r"\d+[a-z]+")
+ACRONYMS = {"vbci", "msc", "ags", "embt", "afv", "ifv", "isv", "mcv", "gbt", "sarc",
+            "lep", "bn", "tes", "ttd", "hstv", "adats", "ebrc", "mgs", "ffl", "aml",
+            "itv", "mttd", "cvr", "tl"}
+
+def prettify(unit_id):
+    core = PREFIX_RE.sub("", unit_id)
+    tokens = [t for t in core.split("_") if t]
+    out = []
+    for t in tokens:
+        if t.isdigit():
+            merged = False
+            if out:
+                prev = out[-1]
+                if re.fullmatch(r"[A-Za-z]{1,4}", prev) and prev.lower() not in NO_MERGE:
+                    out[-1] = prev.upper() + "-" + t
+                    merged = True
+            if not merged:
+                out.append(t)
+        elif LETTER_LED.fullmatch(t):
+            m = re.match(r"([a-z]{1,3})(\d.*)", t)
+            out.append(m.group(1).upper() + "-" + m.group(2).upper())
+        elif DIGIT_LED.fullmatch(t):
+            out.append(t.upper())                      # 2a7v -> 2A7V, 122b -> 122B
+        elif t.lower() in ACRONYMS or t.lower() in ROMAN or len(t) <= 3:
+            out.append(t.upper())                      # vbci -> VBCI, tow -> TOW, plss -> PLSS
+        else:
+            out.append(t[0].upper() + t[1:])
+    return " ".join(out)
+
+
+# --------------------------------------------------------------------------- #
+#  Normalization + cleaning                                                    #
+# --------------------------------------------------------------------------- #
+def is_blacklisted(unit_id):
+    return any(re.search(pat, unit_id, re.IGNORECASE) for pat in BLACKLIST_PATTERNS)
+
+
+def normalize(raw):
+    country_raw = str(raw.get("country") or "").strip().lower().replace(" ", "")
+    country = COUNTRY_ALIASES.get(country_raw, country_raw or None)
+
+    br = raw.get("realistic_ground_br")
+    if br is None:
+        br = raw.get("realistic_br")
+
+    types = []
+    vt = raw.get("vehicle_type")
+    if isinstance(vt, str):
+        types.append(vt)
+    elif isinstance(vt, list):
+        types.extend(str(x) for x in vt)
+    sub = raw.get("vehicle_sub_types")
+    if isinstance(sub, list):
+        types.extend(str(x) for x in sub)
+    elif isinstance(sub, str):
+        types.extend(re.split(r"[,;/ ]+", sub))
+
+    vtype = " ".join(types).lower()
+    cls = None
+    for tok in re.split(r"[,;/ ]+", vtype):            # keep "_" so "light_tank" can match
+        mapped = CLASS_TOKENS.get(tok) or CLASS_TOKENS.get(tok.replace("_", ""))
+        if mapped:
+            cls = mapped
+            break
+    if cls is None:
+        for token in (vt if isinstance(vt, list) else [vt]):
+            mapped = CLASS_TOKENS.get(str(token).lower())
+            if mapped:
+                cls = mapped
+                break
+
+    uid = raw.get("identifier") or ""
+    premium = bool(raw.get("is_premium")) or bool(raw.get("is_pack")) \
+        or bool(raw.get("on_marketplace")) or bool(raw.get("event"))
+
+    return {
+        "id": uid,
+        "name": prettify(uid),
+        "country": country,
+        "class": cls,
+        "br": float(br) if br is not None else None,
+        "type_raw": types,
+        "premium": premium,
+        "blacklisted": is_blacklisted(uid),
+    }
+
+
+def dedupe_systems(vehicles):
+    by_id = {v["id"]: v for v in vehicles}
+    groups = defaultdict(list)
+    for v in vehicles:
+        for suf in SYSTEM_SUFFIXES:
+            if v["id"].endswith(suf):
+                groups[v["id"][:-len(suf)]].append(v)
+    dropped = []
+    for stem, members in groups.items():
+        if not stem:
+            continue
+        if stem in by_id:
+            for m in members:
+                dropped.append(m["id"])
+                m["blacklisted"] = True
+            continue
+        members.sort(key=lambda v: 0 if v["id"].endswith("_fcs") else 1)
+        rep = members[0]
+        rep["id"] = stem
+        rep["name"] = prettify(stem)
+        dropped.extend(m["id"] for m in members[1:])
+        for m in members[1:]:
+            m["blacklisted"] = True
+    if dropped:
+        log(f"[clean] fused {len(dropped)} radar-battery duplicates: {', '.join(sorted(dropped)[:6])}…")
+    return vehicles
+
+
+def load_and_normalize(args):
+    raws = load_vehicles(force=args.update)
+    vehicles = [normalize(r) for r in raws]
+    vehicles = dedupe_systems(vehicles)
+    return vehicles, raws
+
+
+# --------------------------------------------------------------------------- #
+#  Diagnostics                                                                 #
+# --------------------------------------------------------------------------- #
+def diag(vehicles, raws):
+    junk = [v for v in vehicles if v["blacklisted"]]
+    alive = [v for v in vehicles if not v["blacklisted"]]
+    countries = defaultdict(int)
+    types = defaultdict(int)
+    unmapped = defaultdict(int)
+    for v, r in zip(vehicles, raws):
+        if v["blacklisted"]:
+            continue
+        countries[v["country"]] += 1
+        types[repr(v["type_raw"])] += 1
+        if v["class"] is None:
+            unmapped[repr(v["type_raw"])] += 1
+    with_br = sum(1 for v in alive if v["br"] is not None)
+    print(f"vehicles: {len(raws)}  |  kept: {len(alive)}  |  junk/duplicates removed: {len(junk)}")
+    print(f"kept with BR: {with_br}  |  kept without BR: {len(alive)-with_br}")
+    print("\njunk filtered (first 20):")
+    for v in junk[:20]:
+        print(f"  {v['id']}")
+    print("\ncountries seen:")
+    for c, n in sorted(countries.items(), key=lambda x: -x[1]):
+        print(f"  {c!r}: {n}")
+    print("\nvehicle_type combos seen (top 40):")
+    for t, n in sorted(types.items(), key=lambda x: -x[1])[:40]:
+        print(f"  {t}: {n}")
+    print("\nunmapped type combos (no class inferred):")
+    for t, n in sorted(unmapped.items(), key=lambda x: -x[1])[:40]:
+        print(f"  {t}: {n}")
+
+
+# --------------------------------------------------------------------------- #
+#  Lineup generation                                                           #
+# --------------------------------------------------------------------------- #
+def compose_lineup(window, slots):
+    used = set()
+    lineup = []
+    pool = sorted(window, key=lambda v: (-v["br"], v["id"]))
+    for slot in slots:
+        pick = next((v for v in pool if v["class"] == slot and v["id"] not in used), None)
+        if pick is None:
+            pick = next((v for v in pool if v["class"] in GROUND_CLASSES and v["id"] not in used), None)
+        if pick:
+            lineup.append(pick)
+            used.add(pick["id"])
+    return lineup
+
+
+def generate_lineups(vehicles, args):
+    gap = args.br_gap
+    out = []
+    air_ok = set()
+    if args.cas:
+        air_ok |= CAS_CLASSES
+    if args.heli:
+        air_ok |= HELI_CLASSES
+    countries = COUNTRIES if args.country == "all" else [args.country]
+    for ctry in countries:
+        grounds = [
+            v for v in vehicles
+            if v["country"] == ctry
+            and not v["blacklisted"]
+            and v["br"] is not None
+            and (v["class"] in GROUND_CLASSES or v["class"] in air_ok)
+            and (args.include_premium or not v["premium"])
+        ]
+        tops = sorted({round(v["br"], 2) for v in grounds if v["class"] in GROUND_CLASSES})
+        for top in tops:
+            if args.br is not None and abs(top - args.br) > 1e-9:
+                continue
+            if args.range and not (args.range[0] <= top <= args.range[1]):
+                continue
+            window = [v for v in grounds if top - gap - 1e-9 <= v["br"] <= top + 1e-9]
+            if len(window) < args.min_vehicles:
+                continue
+            lineup = compose_lineup(window, list(args.slots))
+            if len(lineup) >= max(2, args.min_vehicles - 2):
+                out.append({"country": ctry, "top_br": top, "vehicles": sorted(lineup, key=lambda v: -v["br"])})
+    return out
+
+
+def render_markdown(lineups):
+    lines = ["# War Thunder — Ground RB lineups (BR via WarThunder-Vehicles-API)", ""]
+    cur = None
+    for l in lineups:
+        if l["country"] != cur:
+            cur = l["country"]
+            lines.append(f"\n## {cur.upper()}")
+        lines.append(f"\n### Top BR {l['top_br']}")
+        for v in l["vehicles"]:
+            prem = " [premium]" if v["premium"] else ""
+            lines.append(f"- {v['name']} — {v['br']} {v['class']}{prem}")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------- #
+#  Styled PDF writer (stdlib only)                                             #
+# --------------------------------------------------------------------------- #
+BR_GREY = (0.42, 0.42, 0.46)
+ACCENT = (0.427, 0.29, 1.0)     # purple
+BAND = (0.16, 0.12, 0.38)       # deep indigo
+SHADE = (0.94, 0.94, 0.96)
+LINEGREY = (0.82, 0.82, 0.86)
+
+NATION_LABELS = {
+    "usa": "USA", "germany": "Germany", "ussr": "USSR / Russia", "britain": "Great Britain",
+    "japan": "Japan", "china": "China", "italy": "Italy", "france": "France", "sweden": "Sweden",
+    "israel": "Israel",
+}
+BADGE_H = 16
+BADGE_GAP = 4
+ROW_H = 12
+BLOCK_GAP = 12
+
+
+def _w_ratio(ch):
+    if ch.isdigit():
+        return 0.556
+    if ch.isupper():
+        return 0.72
+    if ch.islower():
+        return 0.56
+    if ch == " ":
+        return 0.28
+    return 0.5
+
+
+def text_w(text, size, bold=False):
+    base = sum(_w_ratio(c) for c in str(text))
+    return base * size * (1.06 if bold else 1.0)
+
+
+def truncate_to(text, size, max_w, bold=False):
+    words = str(text).split()
+    while words and text_w(" ".join(words), size, bold) > max_w:
+        words.pop()
+    return " ".join(words) if words else str(text)[:1]
+
+
+class PdfBuilder:
+    W, H = 595, 842          # A4 in points
+    MX = 46
+    MT = 56
+    MB = 52
+    GUTTER = 16
+    COL_W = (W - 2 * MX - GUTTER) / 2
+
+    def __init__(self):
+        self.pages = []
+        self.cur = None
+        self.col = 0
+        self.top = self.H - self.MT
+        self.col_top = self.H - self.MT   # usable top for a fresh column (below any band)
+        self.nation = None                # label repeated on continuation pages
+
+    # -- page / column flow ---------------------------------------------------
+    def _new_page(self):
+        self.cur = []
+        self.pages.append(self.cur)
+        self.col = 0
+        self.top = self.H - self.MT
+        self.col_top = self.H - self.MT
+
+    def _rg(self, rgb):
+        if self.cur is None:
+            self._new_page()
+        self.cur.append(f"{rgb[0]:.3f} {rgb[1]:.3f} {rgb[2]:.3f} rg")
+
+    def _ensure(self, height):
+        """Reserve <height> points before drawing a block, so it never splits."""
+        if self.cur is None:
+            self._new_page()
+        if self.top < self.MB + height:
+            if self.col == 0:
+                self.col = 1
+                # Resume BELOW the nation band, not at the page top (v4.2.1 fix):
+                # previously the first block of column 2 was painted over the band.
+                self.top = self.col_top
+            else:
+                self._new_page()
+                self._continuation_header()
+
+    def _continuation_header(self):
+        """Slim band on overflow pages so the reader knows which nation this is."""
+        if not self.nation:
+            return
+        h = 18
+        y = self.top - h
+        self.rect(self.MX, y, self.W - 2 * self.MX, h, BAND)
+        self.text_at(self.MX + 10, y + 5, f"{self.nation} (continued)", 10, bold=True, rgb=(1, 1, 1))
+        self.top = y - 8
+        self.col_top = self.top
+
+    # -- primitives -------------------------------------------------------------
+    @staticmethod
+    def _esc(text):
+        text = str(text).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        return text.encode("cp1252", errors="replace").decode("cp1252")
+
+    def rect(self, x, y, w, h, rgb):
+        self._rg(rgb)
+        self.cur.append(f"{x:.1f} {y:.1f} {w:.1f} {h:.1f} re f")
+        self.cur.append("0 0 0 rg")
+
+    def hline(self, x, y, w, rgb):
+        self._rg(rgb)
+        self.cur.append(f"{x:.1f} {y:.1f} m {x + w:.1f} {y:.1f} l 0.6 w S")
+        self.cur.append("0 0 0 rg")
+
+    def text_at(self, x, y, text, size, bold=False, rgb=(0, 0, 0), align=None, width=None):
+        if self.cur is None:
+            self._new_page()
+        if align == "right" and width is not None:
+            x = x + width - text_w(text, size, bold)
+        elif align == "center" and width is not None:
+            x = x + (width - text_w(text, size, bold)) / 2
+        font = "/F2" if bold else "/F1"
+        self._rg(rgb)
+        self.cur.append(
+            f"BT {font} {size} Tf 1 0 0 1 {x:.1f} {y:.1f} Tm ({self._esc(text)}) Tj ET"
+        )
+        self.cur.append("0 0 0 rg")
+
+    # -- higher-level blocks ------------------------------------------------------
+    def full_band(self, text, sub, height=30):
+        self._ensure(height + 8)
+        y = self.top - height
+        self.rect(self.MX, y, self.W - 2 * self.MX, height, BAND)
+        self.text_at(self.MX + 12, y + height / 2 - 5, text, 14, bold=True, rgb=(1, 1, 1))
+        if sub:
+            self.text_at(self.W - self.MX - 12 - text_w(sub, 9), y + height / 2 - 3,
+                         sub, 9, rgb=(0.85, 0.85, 0.95))
+        self.top = y - 10
+        self.col_top = self.top             # column 2 must also start below the band
+
+    def br_badge(self, label, count):
+        """Purple badge 'TOP BR x.x — N vehicles'; fills the current column."""
+        y = self.top - BADGE_H
+        bw = self.COL_W
+        bx = self.MX + self.col * (self.COL_W + self.GUTTER)
+        self.rect(bx, y, bw, BADGE_H, ACCENT)
+        self.text_at(bx + 8, y + 4.5, f"TOP BR {label}", 9.5, bold=True, rgb=(1, 1, 1))
+        tail = f"{count} vehicles"
+        self.text_at(bx + bw - 8 - text_w(tail, 8), y + 5, tail, 8, rgb=(0.92, 0.92, 1))
+        self.top = y - BADGE_GAP
+
+    def vehicle_row(self, y_base, idx, name, cls, br, premium, bold_top):
+        x = self.MX + self.col * (self.COL_W + self.GUTTER)
+        h = ROW_H
+        if idx % 2 == 1:
+            self.rect(x, y_base - h, self.COL_W, h, SHADE)
+        if bold_top:
+            self.hline(x, y_base + 1, self.COL_W, LINEGREY)
+        cy = y_base - h / 2 - 2.8          # vertically centred in the row
+        # Name: clipped so it can never reach the class column.
+        name_txt = truncate_to(name + ("  [P]" if premium else ""), 8.5, self.COL_W - 84, bold=bold_top)
+        self.text_at(x + 4, cy, name_txt, 8.5, bold=bold_top)
+        # Class: fixed slot near the right edge.
+        self.text_at(x + self.COL_W - 70, cy, cls, 8, rgb=BR_GREY)
+        # BR: right-aligned with its right edge INSIDE the column (was overflowing 28pt).
+        self.text_at(x + self.COL_W - 40, cy, f"{br:g}", 8.5, bold=bold_top, align="right", width=36)
+
+    # -- save ------------------------------------------------------------------------
+    def save(self, path):
+        total = len(self.pages)
+        gen = datetime.now().strftime("%d %b %Y %H:%M")
+        foot = f"Generated {gen} from WarThunder-Vehicles-API"
+        for idx, ops in enumerate(self.pages, 1):
+            ops.append("0.45 0.45 0.5 rg")
+            ops.append(f"BT /F1 7.5 Tf 1 0 0 1 {self.MX} 30 Tm ({self._esc(foot)}) Tj ET")
+            pg = f"Page {idx}/{total}"
+            ops.append(
+                f"BT /F1 7.5 Tf 1 0 0 1 {self.W - self.MX - text_w(pg, 7.5)} 30 Tm "
+                f"({self._esc(pg)}) Tj ET"
+            )
+            ops.append("0 0 0 rg")
+
+        objs = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            None,
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+        ]
+        page_ids, content_ids = [], []
+        next_id = 5
+        for ops in self.pages:
+            stream = "\n".join(ops).encode("cp1252", errors="replace")
+            content_ids.append((next_id + 1, stream))
+            page_ids.append(next_id)
+            objs.append(
+                (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {self.W} {self.H}] "
+                 f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> "
+                 f"/Contents {next_id + 1} 0 R >>").encode()
+            )
+            objs.append(None)
+            next_id += 2
+        objs[1] = f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(page_ids)} >>".encode()
+        for cid, stream in content_ids:
+            objs[cid - 1] = (f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream")
+
+        buf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offsets = [0]
+        for num, body in enumerate(objs, 1):
+            offsets.append(len(buf))
+            buf += f"{num} 0 obj\n".encode() + body + b"\nendobj\n"
+        xref_pos = len(buf)
+        buf += f"xref\n0 {len(objs)+1}\n".encode() + b"0000000000 65535 f \n"
+        for off in offsets[1:]:
+            buf += f"{off:010d} 00000 n \n".encode()
+        buf += (f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n").encode()
+        Path(path).write_bytes(bytes(buf))
+
+
+def render_pdf(lineups, path, gap=0.4):
+    pdf = PdfBuilder()
+    by_nation = defaultdict(list)
+    for l in lineups:
+        by_nation[l["country"]].append(l)
+    total_vehs = sum(len(l["vehicles"]) for l in lineups)
+
+    # ---- nation sections first (their page starts feed the cover) ----------------
+    starts = {}
+    for ctry in COUNTRIES:
+        lists = sorted(by_nation.get(ctry, []), key=lambda l: -l["top_br"])
+        if not lists:
+            continue
+        pdf.nation = None
+        pdf._new_page()                      # each nation starts on a fresh page
+        starts[ctry] = len(pdf.pages)        # page number of the nation's first page
+        pdf.full_band(NATION_LABELS.get(ctry, ctry).upper(), f"{len(lists)} lineups")
+        pdf.nation = NATION_LABELS.get(ctry, ctry)
+        for l in lists:
+            # Reserve the FULL block (badge + rows + trailing gap) before drawing:
+            # a lineup block can never be split across a page or column boundary.
+            block_h = BADGE_H + BADGE_GAP + ROW_H * len(l["vehicles"]) + BLOCK_GAP
+            pdf._ensure(block_h)
+            pdf.br_badge(f"{l['top_br']:g}", len(l["vehicles"]))
+            y_base = pdf.top
+            for i, v in enumerate(l["vehicles"]):
+                pdf.vehicle_row(y_base, i, v["name"], v["class"], v["br"], v["premium"], bold_top=(i == 0))
+                y_base -= ROW_H
+            pdf.top = y_base - BLOCK_GAP
+
+    if not lineups:
+        pdf._new_page()
+        pdf.text_at(pdf.MX, pdf.H - pdf.MT, "No lineups found — run with --inspect to diagnose mapping.", 11)
+
+    pre_cover_total = len(pdf.pages)
+
+    # ---- cover page built last, then moved to the front ---------------------------
+    pdf.nation = None
+    cover_start = len(pdf.pages)
+    pdf._new_page()
+    pdf.rect(pdf.MX, pdf.H - pdf.MT - 64, pdf.W - 2 * pdf.MX, 64, BAND)
+    pdf.text_at(pdf.MX + 16, pdf.H - pdf.MT - 40, "War Thunder — Ground RB Lineups", 22, bold=True, rgb=(1, 1, 1))
+    pdf.text_at(pdf.MX + 16, pdf.H - pdf.MT - 54,
+                (("One BR-step windows" if gap <= 0.4 else f"{gap:g} BR windows") +
+                 " — vehicles sorted by Battle Rating"), 10, rgb=(0.85, 0.85, 0.95))
+    y = pdf.H - pdf.MT - 92
+    stats = [
+        ("Generated", datetime.now().strftime("%d %B %Y at %H:%M")),
+        ("Data source", "WarThunder-Vehicles-API (datamine of current game version)"),
+        ("Lineup rule", f"vehicles within {gap:g} BR below each Top BR"),
+    ]
+    for label, value in stats:
+        pdf.text_at(pdf.MX, y, label, 9, bold=True, rgb=BR_GREY)
+        pdf.text_at(pdf.MX + 90, y, value, 9)
+        y -= 14
+    y -= 6
+    pdf.text_at(pdf.MX, y, f"{len(lineups)} lineups   |   {total_vehs} vehicle slots   |   "
+                           f"{len(by_nation)} nations", 10, bold=True)
+    y -= 22
+    pdf.text_at(pdf.MX, y, "CONTENTS", 9, bold=True, rgb=ACCENT)
+    y -= 16
+    present = [c for c in COUNTRIES if c in starts]
+    for i, ctry in enumerate(present):
+        tops = sorted((l["top_br"] for l in by_nation[ctry]), reverse=True)
+        span = f"{tops[-1]:g} - {tops[0]:g}" if tops else "-"
+        n_veh = sum(len(l["vehicles"]) for l in by_nation[ctry])
+        s = starts[ctry] + 1                                        # +1: cover shifts all pages
+        e = (starts[present[i + 1]] if i + 1 < len(present) else pre_cover_total + 1)
+        page_ref = f"p. {s}" if e <= s else f"p. {s}-{e}"
+        pdf.text_at(pdf.MX, y, NATION_LABELS.get(ctry, ctry), 10, bold=True)
+        pdf.text_at(pdf.MX + 150, y, f"{len(tops)} lineups, {n_veh} vehicles, BR {span}", 9, rgb=BR_GREY)
+        pdf.text_at(pdf.MX, y, page_ref, 9, rgb=ACCENT, align="right", width=pdf.W - 2 * pdf.MX)
+        pdf.hline(pdf.MX, y - 3, pdf.W - 2 * pdf.MX, LINEGREY)
+        y -= 14
+        if y < pdf.MB:
+            pdf._new_page()
+            y = pdf.top
+    cover_pages = pdf.pages[cover_start:]          # cover (+ overflow pages, if any)
+    del pdf.pages[cover_start:]
+    pdf.pages[0:0] = cover_pages
+
+    pdf.save(path)
+    log(f"[ok] PDF written -> {path} ({total_vehs} vehicle slots, {len(lineups)} lineups)")
+
+
+# --------------------------------------------------------------------------- #
+#  CLI                                                                         #
+# --------------------------------------------------------------------------- #
+def main():
+    ap = argparse.ArgumentParser(description="WT Ground RB lineups (one-BR-step windows) + styled PDF, data from WarThunder-Vehicles-API.")
+    ap.add_argument("--country", default="all", choices=COUNTRIES + ["all"])
+    ap.add_argument("--br", type=float, default=None, help="only lineups with this exact top BR")
+    ap.add_argument("--range", default=None, help="top-BR range, e.g. 5.0-7.0")
+    ap.add_argument("--br-gap", type=float, default=0.4,
+                    help="max BR distance below the top vehicle (0.4 = one BR step, default; 1.0 = RB matchmaking)")
+    ap.add_argument("--slots", default=",".join(DEFAULT_SLOTS))
+    ap.add_argument("--min-vehicles", type=int, default=3)
+    ap.add_argument("--include-premium", action="store_true",
+                    help="also include premium/pack/marketplace/event vehicles")
+    ap.add_argument("--cas", action="store_true", help="allow CAS aircraft (fighters/attackers/bombers) in lineups (ground RB BR used)")
+    ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
+    ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
+    ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
+                    help="no arg: diagnostics (countries/types/junk). With arg: dump matching vehicles")
+    ap.add_argument("--pdf", metavar="FILE", help="write the PDF report to FILE")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--out", default=None, help="write stdout output (md/json) to FILE")
+    args = ap.parse_args()
+
+    if args.range:
+        m = re.match(r"^([\d.]+)-([\d.]+)$", args.range)
+        if not m:
+            ap.error(f"--range must look like 5.0-7.0 (got {args.range!r})")
+        args.range = (float(m.group(1)), float(m.group(2)))
+    slots = []
+    for s in args.slots.split(","):
+        s = s.strip()
+        if not s:
+            continue
+        canon = CLASS_CANON.get(s.upper())
+        if canon is None:
+            ap.error(f"unknown slot {s!r} — valid: {', '.join(sorted(CLASS_CANON.values()))}")
+        slots.append(canon)
+    args.slots = slots
+
+    vehicles, raws = load_and_normalize(args)
+
+    if args.inspect is not None:
+        if args.inspect == "":
+            diag(vehicles, raws)
+            return
+        matches = [v for v in vehicles
+                   if args.inspect.lower() in v["id"].lower()
+                   or any(args.inspect.lower() in t.lower() for t in v["type_raw"])]
+        print(json.dumps(matches[:20], indent=2, default=str))
+        return
+
+    lineups = generate_lineups(vehicles, args)
+    if not lineups:
+        log("[!] no lineups generated — run 'br_lineups.py --inspect' and check country/type mapping")
+
+    if args.pdf:
+        render_pdf(lineups, args.pdf, gap=args.br_gap)
+
+    text = json.dumps(
+        [{"country": l["country"], "top_br": l["top_br"],
+          "vehicles": [{"id": v["id"], "name": v["name"], "br": v["br"], "class": v["class"],
+                        "premium": v["premium"]} for v in l["vehicles"]]}
+         for l in lineups],
+        indent=2) if args.json else render_markdown(lineups)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        log(f"[ok] written -> {args.out}")
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()
+
