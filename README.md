@@ -13,7 +13,7 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 
 - **One-BR-step lineups**: for every top BR of a nation, builds a lineup from vehicles within `0.4` BR below the top vehicle (configurable, e.g. `--br-gap 1.0` for the classic RB matchmaking window).
 - **Slot composition**: fills slots in priority order (default `MBT, MBT, TD, Light, SPAA`), fully customizable.
-- **CAS & helicopters**: optionally include aircraft and helicopters, using their *Ground RB* BR (exactly what matters for a lineup).
+- **CAS & helicopters**: optionally include aircraft and helicopters, using their *Ground RB* BR (exactly what matters for a lineup). If the API has no ground BR for an aircraft, its air RB BR is used instead.
 - **Styled PDF report**: cover page with nation index and page references, one section per nation, purple BR badges, two-column layout, atomic lineup blocks (never split across pages). Pure Python stdlib — no reportlab, no pip.
 - **GTK4 GUI** (libadwaita): nation sidebar with flags, BR-band filters, name search, vehicle thumbnails fetched in the background, origin-country flags (sub-trees like Greek vehicles in the Israeli tree), Premium/Event/Pack tags, CAS/helicopter companion column per lineup.
 - **Smart cleaning**: SPAA systems (FCS + launcher + radar + command post) fused into one entry, tutorial/killstreak/event-junk filtered, marketplace 3D skins deduplicated.
