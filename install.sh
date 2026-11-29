@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Per-user install of wt-br-lineups: no sudo, nothing outside your home directory.
+#
+#   ./install.sh              install (or update)
+#   ./install.sh --uninstall  remove the app (keeps your cache and settings)
+#   ./install.sh --purge      uninstall AND delete cache + settings
+#
+# Installs to:
+#   ~/.local/share/wt-br-lineups/                 the two Python scripts
+#   ~/.local/bin/wt-br-lineups                    launcher
+#   ~/.local/share/applications/<app-id>.desktop  menu entry
+#   ~/.local/share/icons/hicolor/scalable/apps/   icon
+set -euo pipefail
+
+APP_ID="io.github.pixtolero.WtBrLineups"
+NAME="wt-br-lineups"
+
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+APP_DIR="$DATA_HOME/$NAME"
+BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
+LAUNCHER="$BIN_DIR/$NAME"
+DESKTOP_DIR="$DATA_HOME/applications"
+DESKTOP_FILE="$DESKTOP_DIR/$APP_ID.desktop"
+ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
+ICON_FILE="$ICON_DIR/$APP_ID.svg"
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+refresh_caches() {
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$DATA_HOME/icons/hicolor" 2>/dev/null || true
+}
+
+uninstall() {
+    rm -rf "$APP_DIR"
+    rm -f "$LAUNCHER" "$DESKTOP_FILE" "$ICON_FILE"
+    refresh_caches
+    echo "Uninstalled $NAME."
+}
+
+case "${1:-}" in
+    --uninstall)
+        uninstall
+        echo "Cache ($CACHE_HOME/wt_lineups) and settings ($CONFIG_HOME/wt_lineups) were kept; use --purge to remove them."
+        exit 0
+        ;;
+    --purge)
+        uninstall
+        rm -rf "$CACHE_HOME/wt_lineups" "$CONFIG_HOME/wt_lineups"
+        echo "Cache and settings removed."
+        exit 0
+        ;;
+    -h|--help)
+        sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+    "") ;;
+    *)
+        echo "Unknown option: $1 (try --help)" >&2
+        exit 2
+        ;;
+esac
+
+for f in br_lineups.py br_lineups_gui.py \
+         "packaging/$APP_ID.desktop" "packaging/$APP_ID.svg"; do
+    [ -f "$SRC/$f" ] || { echo "Missing $f next to install.sh" >&2; exit 1; }
+done
+
+if ! python3 - <<'PY' 2>/dev/null
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+PY
+then
+    cat >&2 <<'MSG'
+Warning: GTK4 / libadwaita for Python were not found. The app will not start until you install them:
+  Fedora        sudo dnf install python3-gobject gtk4 libadwaita
+  Debian/Ubuntu sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+  Arch/CachyOS  sudo pacman -S python-gobject gtk4 libadwaita
+Continuing the installation anyway.
+MSG
+fi
+
+mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
+install -m 644 "$SRC/br_lineups.py" "$SRC/br_lineups_gui.py" "$APP_DIR/"
+install -m 644 "$SRC/packaging/$APP_ID.svg" "$ICON_FILE"
+
+cat > "$LAUNCHER" <<EOF
+#!/usr/bin/env bash
+exec python3 "$APP_DIR/br_lineups_gui.py" "\$@"
+EOF
+chmod 755 "$LAUNCHER"
+
+# Absolute Exec path: ~/.local/bin is not always on the PATH of a desktop session.
+sed "s|^Exec=.*|Exec=$LAUNCHER|" "$SRC/packaging/$APP_ID.desktop" > "$DESKTOP_FILE"
+chmod 644 "$DESKTOP_FILE"
+
+refresh_caches
+
+echo "Installed $NAME -> $APP_DIR"
+echo "Launch it from your application menu (\"WT BR Lineups\") or with: $NAME"
+case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) echo "Note: $BIN_DIR is not on your PATH; the menu entry works anyway." ;;
+esac

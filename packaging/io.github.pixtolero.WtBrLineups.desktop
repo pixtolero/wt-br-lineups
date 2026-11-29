@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=WT BR Lineups
+GenericName=War Thunder Ground RB lineups
+GenericName[fr]=Lineups RB terrestres War Thunder
+GenericName[de]=War-Thunder-Lineups (Realistische Bodenschlacht)
+Comment=Generate Ground RB lineups from live datamined Battle Ratings
+Comment[fr]=Génère des lineups RB terrestres à partir des BR extraits du jeu
+Comment[de]=Erstellt Bodenschlacht-Lineups aus ausgelesenen Gefechtswerten
+Exec=wt-br-lineups
+Icon=io.github.pixtolero.WtBrLineups
+Terminal=false
+Categories=Game;Utility;GTK;
+Keywords=War Thunder;lineup;BR;battle rating;ground;RB;tank;
+StartupNotify=true
+StartupWMClass=io.github.pixtolero.WtBrLineups
