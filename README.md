@@ -1,5 +1,7 @@
 # wt-br-lineups
 
+(packaging/icons/128x128/io.github.pixtolero.WtBrLineups.png)
+
 Generate **Ground RB lineups** for War Thunder from live datamined Battle Ratings — with a CLI, a styled PDF report, and a GTK4 / libadwaita GUI.
 
 Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThunder-Vehicles-API), which mines the game files after every update, so BRs always match the current game version.
