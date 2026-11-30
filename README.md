@@ -1,6 +1,6 @@
 # wt-br-lineups
 
-(packaging/icons/128x128/io.github.pixtolero.WtBrLineups.png)
+![](packaging/icons/128x128/io.github.pixtolero.WtBrLineups.png)
 
 Generate **Ground RB lineups** for War Thunder from live datamined Battle Ratings — with a CLI, a styled PDF report, and a GTK4 / libadwaita GUI.
 
