@@ -28,6 +28,10 @@ Presentation (v4.2.1, stdlib-only PDF):
       (Name | Class | BR) with alternating row shading; top vehicle in bold.
       Lineup blocks are atomic: never split across a page or column boundary.
 
+v4.4: --mode ground|naval (default ground). Naval lineups use the ship classes Boat, Barge, Frigate,
+    Destroyer, Cruiser and Battleship with the naval RB BR (realistic_br). "--mode infantry" is
+    reserved: the mode is not in the game yet, so it only prints a notice.
+
 v4.3 fixes (code review):
     * --slots was passed through str.capitalize(): "MBT,TD,SPAA" became "Mbt,Td,Spaa", which never
       matched a vehicle class, so only "Light"/"Heavy" slots worked and every other slot silently fell
@@ -134,10 +138,29 @@ GROUND_CLASSES = {"Light", "MBT", "Heavy", "TD", "SPAA"}
 AIR_CLASSES = {"Fighter", "CAS", "Heli"}
 CAS_CLASSES = {"Fighter", "CAS"}      # enabled by --cas
 HELI_CLASSES = {"Heli"}               # enabled by --heli
+NAVAL_CLASSES = {"Boat", "Barge", "Frigate", "Destroyer", "Cruiser", "Battleship"}
 # Canonical class names, keyed by UPPERCASE, so --slots is case-insensitive.
-CLASS_CANON = {c.upper(): c for c in GROUND_CLASSES | AIR_CLASSES}
+CLASS_CANON = {c.upper(): c for c in GROUND_CLASSES | AIR_CLASSES | NAVAL_CLASSES}
 
 DEFAULT_SLOTS = ["MBT", "MBT", "TD", "Light", "SPAA"]
+DEFAULT_NAVAL_SLOTS = ["Destroyer", "Destroyer", "Cruiser", "Boat", "Boat"]
+
+# Ship types are matched by substring when no exact token matched (the API's exact spelling of
+# naval types is checked with --inspect). "tank_destroyer" is never touched: it is an exact token.
+NAVAL_SUBSTR = (
+    ("battleship", "Battleship"), ("battlecruiser", "Battleship"), ("cruiser", "Cruiser"),
+    ("destroyer", "Destroyer"), ("frigate", "Frigate"), ("barge", "Barge"),
+    ("chaser", "Boat"), ("torpedo", "Boat"), ("boat", "Boat"),
+)
+
+# Game modes. "ground" and "naval" are implemented; "infantry" is not in the game yet.
+MODES = {
+    "ground": {"label": "Ground RB", "classes": GROUND_CLASSES, "slots": DEFAULT_SLOTS,
+               "slot_classes": GROUND_CLASSES | AIR_CLASSES},
+    "naval": {"label": "Naval RB", "classes": NAVAL_CLASSES, "slots": DEFAULT_NAVAL_SLOTS,
+              "slot_classes": NAVAL_CLASSES},
+}
+INFANTRY_MESSAGE = "Infantry mode is not available yet: it isn't in the game."
 
 BLACKLIST_PATTERNS = [
     r"_tutorial$", r"killstreak", r"_promo$", r"_trb$", r"_event$", r"yt_cup",
@@ -267,13 +290,21 @@ def is_blacklisted(unit_id):
     return any(re.search(pat, unit_id, re.IGNORECASE) for pat in BLACKLIST_PATTERNS)
 
 
+def naval_class(tokens):
+    """Ship class from raw type tokens by substring, or None. Ground types never match."""
+    for tok in tokens:
+        t = str(tok).lower()
+        if not t or "tank" in t:
+            continue
+        for key, cls in NAVAL_SUBSTR:
+            if key in t:
+                return cls
+    return None
+
+
 def normalize(raw):
     country_raw = str(raw.get("country") or "").strip().lower().replace(" ", "")
     country = COUNTRY_ALIASES.get(country_raw, country_raw or None)
-
-    br = raw.get("realistic_ground_br")
-    if br is None:
-        br = raw.get("realistic_br")
 
     types = []
     vt = raw.get("vehicle_type")
@@ -300,6 +331,18 @@ def normalize(raw):
             if mapped:
                 cls = mapped
                 break
+
+    if cls is None:
+        cls = naval_class(types)
+
+    if cls in NAVAL_CLASSES:                     # ships: naval RB BR
+        br = raw.get("realistic_br")
+        if br is None:
+            br = raw.get("realistic_ground_br")
+    else:                                        # ground vehicles, CAS, helicopters: ground RB BR
+        br = raw.get("realistic_ground_br")
+        if br is None:
+            br = raw.get("realistic_br")
 
     uid = raw.get("identifier") or ""
     premium = bool(raw.get("is_premium")) or bool(raw.get("is_pack")) \
@@ -388,14 +431,14 @@ def diag(vehicles, raws):
 # --------------------------------------------------------------------------- #
 #  Lineup generation                                                           #
 # --------------------------------------------------------------------------- #
-def compose_lineup(window, slots):
+def compose_lineup(window, slots, fallback=GROUND_CLASSES):
     used = set()
     lineup = []
     pool = sorted(window, key=lambda v: (-v["br"], v["id"]))
     for slot in slots:
         pick = next((v for v in pool if v["class"] == slot and v["id"] not in used), None)
         if pick is None:
-            pick = next((v for v in pool if v["class"] in GROUND_CLASSES and v["id"] not in used), None)
+            pick = next((v for v in pool if v["class"] in fallback and v["id"] not in used), None)
         if pick:
             lineup.append(pick)
             used.add(pick["id"])
@@ -405,11 +448,14 @@ def compose_lineup(window, slots):
 def generate_lineups(vehicles, args):
     gap = args.br_gap
     out = []
+    mode = getattr(args, "mode", "ground")
+    main_classes = MODES[mode]["classes"]
     air_ok = set()
-    if args.cas:
-        air_ok |= CAS_CLASSES
-    if args.heli:
-        air_ok |= HELI_CLASSES
+    if mode == "ground":                         # aircraft only make sense in ground lineups
+        if args.cas:
+            air_ok |= CAS_CLASSES
+        if args.heli:
+            air_ok |= HELI_CLASSES
     countries = COUNTRIES if args.country == "all" else [args.country]
     for ctry in countries:
         grounds = [
@@ -417,10 +463,10 @@ def generate_lineups(vehicles, args):
             if v["country"] == ctry
             and not v["blacklisted"]
             and v["br"] is not None
-            and (v["class"] in GROUND_CLASSES or v["class"] in air_ok)
+            and (v["class"] in main_classes or v["class"] in air_ok)
             and (args.include_premium or not v["premium"])
         ]
-        tops = sorted({round(v["br"], 2) for v in grounds if v["class"] in GROUND_CLASSES})
+        tops = sorted({round(v["br"], 2) for v in grounds if v["class"] in main_classes})
         for top in tops:
             if args.br is not None and abs(top - args.br) > 1e-9:
                 continue
@@ -429,14 +475,16 @@ def generate_lineups(vehicles, args):
             window = [v for v in grounds if top - gap - 1e-9 <= v["br"] <= top + 1e-9]
             if len(window) < args.min_vehicles:
                 continue
-            lineup = compose_lineup(window, list(args.slots))
+            lineup = compose_lineup(window, list(args.slots), main_classes)
             if len(lineup) >= max(2, args.min_vehicles - 2):
-                out.append({"country": ctry, "top_br": top, "vehicles": sorted(lineup, key=lambda v: -v["br"])})
+                out.append({"country": ctry, "top_br": top, "mode": mode,
+                            "vehicles": sorted(lineup, key=lambda v: -v["br"])})
     return out
 
 
 def render_markdown(lineups):
-    lines = ["# War Thunder — Ground RB lineups (BR via WarThunder-Vehicles-API)", ""]
+    label = MODES[lineups[0].get("mode", "ground")]["label"] if lineups else "Ground RB"
+    lines = [f"# War Thunder — {label} lineups (BR via WarThunder-Vehicles-API)", ""]
     cur = None
     for l in lineups:
         if l["country"] != cur:
@@ -667,7 +715,9 @@ class PdfBuilder:
         Path(path).write_bytes(bytes(buf))
 
 
-def render_pdf(lineups, path, gap=0.4):
+def render_pdf(lineups, path, gap=0.4, mode=None):
+    mode = mode or (lineups[0].get("mode") if lineups else None) or "ground"
+    mode_label = MODES[mode]["label"]
     pdf = PdfBuilder()
     by_nation = defaultdict(list)
     for l in lineups:
@@ -708,7 +758,7 @@ def render_pdf(lineups, path, gap=0.4):
     cover_start = len(pdf.pages)
     pdf._new_page()
     pdf.rect(pdf.MX, pdf.H - pdf.MT - 64, pdf.W - 2 * pdf.MX, 64, BAND)
-    pdf.text_at(pdf.MX + 16, pdf.H - pdf.MT - 40, "War Thunder — Ground RB Lineups", 22, bold=True, rgb=(1, 1, 1))
+    pdf.text_at(pdf.MX + 16, pdf.H - pdf.MT - 40, f"War Thunder — {mode_label} Lineups", 22, bold=True, rgb=(1, 1, 1))
     pdf.text_at(pdf.MX + 16, pdf.H - pdf.MT - 54,
                 (("One BR-step windows" if gap <= 0.4 else f"{gap:g} BR windows") +
                  " — vehicles sorted by Battle Rating"), 10, rgb=(0.85, 0.85, 0.95))
@@ -756,13 +806,17 @@ def render_pdf(lineups, path, gap=0.4):
 #  CLI                                                                         #
 # --------------------------------------------------------------------------- #
 def main():
-    ap = argparse.ArgumentParser(description="WT Ground RB lineups (one-BR-step windows) + styled PDF, data from WarThunder-Vehicles-API.")
+    ap = argparse.ArgumentParser(description="WT Ground / Naval RB lineups (one-BR-step windows) + styled PDF, data from WarThunder-Vehicles-API.")
+    ap.add_argument("--mode", default="ground", choices=["ground", "naval", "infantry"],
+                    help="ground (default) or naval; infantry is reserved (not in the game yet)")
     ap.add_argument("--country", default="all", choices=COUNTRIES + ["all"])
     ap.add_argument("--br", type=float, default=None, help="only lineups with this exact top BR")
     ap.add_argument("--range", default=None, help="top-BR range, e.g. 5.0-7.0")
     ap.add_argument("--br-gap", type=float, default=0.4,
                     help="max BR distance below the top vehicle (0.4 = one BR step, default; 1.0 = RB matchmaking)")
-    ap.add_argument("--slots", default=",".join(DEFAULT_SLOTS))
+    ap.add_argument("--slots", default=None,
+                    help="comma-separated classes; default depends on --mode "
+                         "(ground: MBT,MBT,TD,Light,SPAA — naval: Destroyer,Destroyer,Cruiser,Boat,Boat)")
     ap.add_argument("--min-vehicles", type=int, default=3)
     ap.add_argument("--include-premium", action="store_true",
                     help="also include premium/pack/marketplace/event vehicles")
@@ -781,14 +835,18 @@ def main():
         if not m:
             ap.error(f"--range must look like 5.0-7.0 (got {args.range!r})")
         args.range = (float(m.group(1)), float(m.group(2)))
+    if args.mode == "infantry":
+        log(INFANTRY_MESSAGE)
+        sys.exit(1)
+    valid = MODES[args.mode]["slot_classes"]
     slots = []
-    for s in args.slots.split(","):
+    for s in (args.slots.split(",") if args.slots else MODES[args.mode]["slots"]):
         s = s.strip()
         if not s:
             continue
         canon = CLASS_CANON.get(s.upper())
-        if canon is None:
-            ap.error(f"unknown slot {s!r} — valid: {', '.join(sorted(CLASS_CANON.values()))}")
+        if canon is None or canon not in valid:
+            ap.error(f"unknown slot {s!r} for --mode {args.mode} — valid: {', '.join(sorted(valid))}")
         slots.append(canon)
     args.slots = slots
 
@@ -809,10 +867,10 @@ def main():
         log("[!] no lineups generated — run 'br_lineups.py --inspect' and check country/type mapping")
 
     if args.pdf:
-        render_pdf(lineups, args.pdf, gap=args.br_gap)
+        render_pdf(lineups, args.pdf, gap=args.br_gap, mode=args.mode)
 
     text = json.dumps(
-        [{"country": l["country"], "top_br": l["top_br"],
+        [{"country": l["country"], "mode": l.get("mode", args.mode), "top_br": l["top_br"],
           "vehicles": [{"id": v["id"], "name": v["name"], "br": v["br"], "class": v["class"],
                         "premium": v["premium"]} for v in l["vehicles"]]}
          for l in lineups],

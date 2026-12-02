@@ -13,10 +13,11 @@ Dépendances système (pas de pip) :
     (les drapeaux sont des emojis : il faut une police emoji, ex. Noto Color Emoji)
 
 Fonctions :
+    * choix du mode au démarrage : RB terrestre mixte, RB naval mixte, infanterie (« pas encore »)
     * barre latérale des nations (drapeaux), filtres par BR, recherche par nom
     * cartes : vignette, nom, classe, BR, drapeau d'origine et étiquette Premium / Event / Pack
     * colonne CAS / hélicoptères à côté de chaque lineup
-    * langues : français / anglais (préférences), réglages sauvegardés
+    * langues : français, anglais, allemand, italien, espagnol, russe ; réglages sauvegardés (slots par mode)
     * export PDF (réutilise render_pdf, en anglais) et actualisation du cache de l'API
 
 Drapeaux et sous-arbres (ex. véhicules grecs dans l'arbre israélien) :
@@ -72,12 +73,18 @@ STRINGS = {
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composition", "p_gap": "Écart de BR",
         "p_gap_sub": "0.4 = un palier, 1.0 = fenêtre de matchmaking",
-        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Slots",
         "p_incl": "Inclure", "p_prem": "Premium, packs et événements",
         "p_cas": "CAS (chasseurs, attaquants, bombardiers)", "p_heli": "Hélicoptères",
         "p_ui": "Interface", "p_lang": "Langue",
         "t_refreshed": "Données actualisées", "t_slot": "Slot inconnu : {s}",
         "t_pdf_ok": "PDF enregistré : {n}", "t_pdf_ko": "Échec de l'export : {e}",
+        "mode_title": "Choisis un mode", "mode_ground": "RB terrestre mixte",
+        "mode_ground_desc": "Chars, véhicules légers, DCA, avec CAS et hélicoptères en option",
+        "mode_naval": "RB naval mixte", "mode_naval_desc": "Bateaux, destroyers, croiseurs et cuirassés",
+        "mode_inf": "Infanterie", "mode_inf_desc": "Pas encore disponible dans le jeu", "not_yet": "Pas encore",
+        "not_yet_toast": "Le mode infanterie n'existe pas encore dans le jeu.",
+        "change_mode": "Changer de mode", "p_ask_mode": "Demander le mode au démarrage",
     },
     "en": {
         "all": "All", "nations": "Nations", "search": "Search", "refresh": "Refresh from the API",
@@ -89,12 +96,18 @@ STRINGS = {
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composition", "p_gap": "BR gap",
         "p_gap_sub": "0.4 = one BR step, 1.0 = matchmaking window",
-        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Slots",
         "p_incl": "Include", "p_prem": "Premium, pack and event vehicles",
         "p_cas": "CAS (fighters, attackers, bombers)", "p_heli": "Helicopters",
         "p_ui": "Interface", "p_lang": "Language",
         "t_refreshed": "Data refreshed", "t_slot": "Unknown slot: {s}",
         "t_pdf_ok": "PDF saved: {n}", "t_pdf_ko": "Export failed: {e}",
+        "mode_title": "Choose a mode", "mode_ground": "Mixed ground RB",
+        "mode_ground_desc": "Tanks, light vehicles, SPAA, with optional CAS and helicopters",
+        "mode_naval": "Mixed naval RB", "mode_naval_desc": "Boats, destroyers, cruisers and battleships",
+        "mode_inf": "Infantry", "mode_inf_desc": "Not in the game yet", "not_yet": "Not yet",
+        "not_yet_toast": "Infantry mode isn't in the game yet.",
+        "change_mode": "Change mode", "p_ask_mode": "Ask for the mode at startup",
     },
     "de": {
         "all": "Alle", "nations": "Nationen", "search": "Suchen", "refresh": "Von der API aktualisieren",
@@ -106,12 +119,18 @@ STRINGS = {
         "tag_premium": "Premium", "tag_event": "Event", "tag_pack": "Pack", "tag_market": "Marktplatz",
         "p_page": "Lineups", "p_comp": "Zusammenstellung", "p_gap": "BR-Abstand",
         "p_gap_sub": "0.4 = eine BR-Stufe, 1.0 = Matchmaking-Fenster",
-        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Slots",
         "p_incl": "Einbeziehen", "p_prem": "Premium-, Pack- und Event-Fahrzeuge",
         "p_cas": "CAS (Jäger, Schlachtflugzeuge, Bomber)", "p_heli": "Hubschrauber",
         "p_ui": "Oberfläche", "p_lang": "Sprache",
         "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
         "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
+        "mode_title": "Modus wählen", "mode_ground": "Gemischte Bodenschlacht (RB)",
+        "mode_ground_desc": "Panzer, leichte Fahrzeuge, Flak, optional mit CAS und Hubschraubern",
+        "mode_naval": "Gemischte Seeschlacht (RB)", "mode_naval_desc": "Boote, Zerstörer, Kreuzer und Schlachtschiffe",
+        "mode_inf": "Infanterie", "mode_inf_desc": "Noch nicht im Spiel", "not_yet": "Noch nicht",
+        "not_yet_toast": "Der Infanterie-Modus ist noch nicht im Spiel.",
+        "change_mode": "Modus wechseln", "p_ask_mode": "Modus beim Start abfragen",
     },
     "it": {
         "all": "Tutti", "nations": "Nazioni", "search": "Cerca", "refresh": "Aggiorna dall'API",
@@ -123,12 +142,18 @@ STRINGS = {
         "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineup", "p_comp": "Composizione", "p_gap": "Scarto di BR",
         "p_gap_sub": "0.4 = un livello di BR, 1.0 = finestra di matchmaking",
-        "p_slots": "Slot (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Slot",
         "p_incl": "Includi", "p_prem": "Veicoli premium, pack ed evento",
         "p_cas": "CAS (caccia, attaccanti, bombardieri)", "p_heli": "Elicotteri",
         "p_ui": "Interfaccia", "p_lang": "Lingua",
         "t_refreshed": "Dati aggiornati", "t_slot": "Slot sconosciuto: {s}",
         "t_pdf_ok": "PDF salvato: {n}", "t_pdf_ko": "Esportazione non riuscita: {e}",
+        "mode_title": "Scegli una modalità", "mode_ground": "RB terrestre misto",
+        "mode_ground_desc": "Carri, veicoli leggeri, contraerea, con CAS ed elicotteri opzionali",
+        "mode_naval": "RB navale misto", "mode_naval_desc": "Barche, cacciatorpediniere, incrociatori e corazzate",
+        "mode_inf": "Fanteria", "mode_inf_desc": "Non ancora nel gioco", "not_yet": "Non ancora",
+        "not_yet_toast": "La modalità fanteria non è ancora nel gioco.",
+        "change_mode": "Cambia modalità", "p_ask_mode": "Chiedi la modalità all'avvio",
     },
     "es": {
         "all": "Todo", "nations": "Naciones", "search": "Buscar", "refresh": "Actualizar desde la API",
@@ -140,12 +165,18 @@ STRINGS = {
         "tag_premium": "Premium", "tag_event": "Evento", "tag_pack": "Pack", "tag_market": "Marketplace",
         "p_page": "Lineups", "p_comp": "Composición", "p_gap": "Diferencia de BR",
         "p_gap_sub": "0.4 = un escalón de BR, 1.0 = ventana de emparejamiento",
-        "p_slots": "Slots (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Slots",
         "p_incl": "Incluir", "p_prem": "Vehículos premium, de pack y de evento",
         "p_cas": "CAS (cazas, atacantes, bombarderos)", "p_heli": "Helicópteros",
         "p_ui": "Interfaz", "p_lang": "Idioma",
         "t_refreshed": "Datos actualizados", "t_slot": "Slot desconocido: {s}",
         "t_pdf_ok": "PDF guardado: {n}", "t_pdf_ko": "Error al exportar: {e}",
+        "mode_title": "Elige un modo", "mode_ground": "RB terrestre mixto",
+        "mode_ground_desc": "Tanques, vehículos ligeros, antiaéreos, con CAS y helicópteros opcionales",
+        "mode_naval": "RB naval mixto", "mode_naval_desc": "Lanchas, destructores, cruceros y acorazados",
+        "mode_inf": "Infantería", "mode_inf_desc": "Aún no está en el juego", "not_yet": "Aún no",
+        "not_yet_toast": "El modo infantería aún no está en el juego.",
+        "change_mode": "Cambiar de modo", "p_ask_mode": "Preguntar el modo al iniciar",
     },
     "ru": {
         "all": "Все", "nations": "Нации", "search": "Поиск", "refresh": "Обновить из API",
@@ -157,12 +188,18 @@ STRINGS = {
         "tag_premium": "Премиум", "tag_event": "Ивент", "tag_pack": "Набор", "tag_market": "Маркет",
         "p_page": "Составы", "p_comp": "Состав", "p_gap": "Разница БР",
         "p_gap_sub": "0.4 = одна ступень БР, 1.0 = окно подбора боёв",
-        "p_slots": "Слоты (MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli)",
+        "p_slots": "Слоты",
         "p_incl": "Включать", "p_prem": "Премиумная, наборная и ивентовая техника",
         "p_cas": "CAS (истребители, штурмовики, бомбардировщики)", "p_heli": "Вертолёты",
         "p_ui": "Интерфейс", "p_lang": "Язык",
         "t_refreshed": "Данные обновлены", "t_slot": "Неизвестный слот: {s}",
         "t_pdf_ok": "PDF сохранён: {n}", "t_pdf_ko": "Ошибка экспорта: {e}",
+        "mode_title": "Выберите режим", "mode_ground": "Смешанные наземные РБ",
+        "mode_ground_desc": "Танки, лёгкая техника, ЗСУ, по желанию штурмовики и вертолёты",
+        "mode_naval": "Смешанные морские РБ", "mode_naval_desc": "Катера, эсминцы, крейсеры и линкоры",
+        "mode_inf": "Пехота", "mode_inf_desc": "Ещё нет в игре", "not_yet": "Пока нет",
+        "not_yet_toast": "Режима пехоты в игре пока нет.",
+        "change_mode": "Сменить режим", "p_ask_mode": "Спрашивать режим при запуске",
     },
 }
 NATIONS_FR = {"usa": "États-Unis", "germany": "Allemagne", "ussr": "URSS / Russie",
@@ -224,6 +261,23 @@ def save_settings(data):
         SETTINGS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     except OSError as exc:
         br.log(f"[settings] {exc}")
+
+
+SLOT_ORDER = {
+    "ground": ["MBT", "TD", "Light", "Heavy", "SPAA", "Fighter", "CAS", "Heli"],
+    "naval": ["Boat", "Barge", "Frigate", "Destroyer", "Cruiser", "Battleship"],
+}
+
+
+def sanitize_slots(values, mode):
+    """Slots valides pour ce mode (casse libre), ou les slots par défaut du mode."""
+    valid = br.MODES[mode]["slot_classes"]
+    out = []
+    for v in values or []:
+        canon = br.CLASS_CANON.get(str(v).strip().upper())
+        if canon in valid:
+            out.append(canon)
+    return out or list(br.MODES[mode]["slots"])
 
 
 # --------------------------------------------------------------------------- #
@@ -449,6 +503,8 @@ def air_companions(vehicles, lineup, opts):
     """Avions CAS / hélicoptères jouables avec ce lineup (même fenêtre de BR),
     sous forme [(clé_titre, [véhicules])], liste complète triée par BR décroissant.
     Vide si CAS / hélico sont désactivés."""
+    if getattr(opts, "mode", "ground") != "ground":
+        return []                                   # pas d'avions dans un lineup naval
     top, gap = lineup["top_br"], opts.br_gap
     taken = {v["id"] for v in lineup["vehicles"]}
     groups = []
@@ -486,11 +542,18 @@ class MainWindow(Adw.ApplicationWindow):
         self.gen = 0                       # invalide les callbacks d'images périmés
         self.pool = ThreadPoolExecutor(max_workers=3)
 
-        slots = [br.CLASS_CANON[s.upper()] for s in saved.get("slots", [])
-                 if isinstance(s, str) and s.upper() in br.CLASS_CANON] or list(br.DEFAULT_SLOTS)
+        # Un jeu de slots par mode ("slots" = ancien réglage, c'était le mode terrestre).
+        self.slots_by_mode = {
+            m: sanitize_slots(saved.get(f"slots_{m}", saved.get("slots") if m == "ground" else None), m)
+            for m in br.MODES}
+        self.ask_mode = bool(saved.get("ask_mode", True))
+        self.last_mode = saved.get("mode") if saved.get("mode") in br.MODES else "ground"
+        self.mode = None if self.ask_mode else self.last_mode      # None = écran de choix affiché
+        self.data_ready = False
         self.opts = argparse.Namespace(
-            country="all", br=None, range=None,
-            br_gap=float(saved.get("br_gap", 0.4)), slots=slots, min_vehicles=3,
+            country="all", br=None, range=None, mode=self.last_mode,
+            br_gap=float(saved.get("br_gap", 0.4)), slots=list(self.slots_by_mode[self.last_mode]),
+            min_vehicles=3,
             include_premium=bool(saved.get("include_premium", False)),
             cas=bool(saved.get("cas", False)), heli=bool(saved.get("heli", False)), update=False)
 
@@ -501,8 +564,17 @@ class MainWindow(Adw.ApplicationWindow):
         s = STRINGS[self.lang].get(key, key)
         return s.format(**kw) if kw else s
 
+    @property
+    def cur_mode(self):
+        return self.mode or self.last_mode
+
+    def _mode_title(self):
+        return self.t("mode_" + self.cur_mode)
+
     def _save(self):
-        save_settings({"lang": self.lang, "br_gap": self.opts.br_gap, "slots": self.opts.slots,
+        save_settings({"lang": self.lang, "br_gap": self.opts.br_gap, "mode": self.cur_mode,
+                       "ask_mode": self.ask_mode,
+                       **{f"slots_{m}": v for m, v in self.slots_by_mode.items()},
                        "include_premium": self.opts.include_premium,
                        "cas": self.opts.cas, "heli": self.opts.heli})
 
@@ -525,6 +597,9 @@ class MainWindow(Adw.ApplicationWindow):
 
         # content header
         header = Adw.HeaderBar()
+        mode_btn = Gtk.Button(icon_name="go-home-symbolic", tooltip_text=self.t("change_mode"))
+        mode_btn.connect("clicked", lambda *_: self._show_modes())
+        header.pack_start(mode_btn)
         self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text=self.t("search"))
         header.pack_start(self.search_btn)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=self.t("refresh"))
@@ -576,7 +651,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack.add_named(self.error_page, "error")
         self.stack.add_named(self.empty_page, "empty")
         self.stack.add_named(self.scroll, "content")
-        self.stack.set_visible_child_name("loading")
+        self.stack.add_named(self._build_modes_page(), "modes")
+        self.stack.set_visible_child_name("modes" if self.mode is None else "loading")
 
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         main.append(self.search_bar)
@@ -584,15 +660,54 @@ class MainWindow(Adw.ApplicationWindow):
         main.append(self.stack)
         self.stack.set_vexpand(True)
 
-        self.title_widget = Adw.WindowTitle(title="Lineups RB", subtitle="")
+        self.title_widget = Adw.WindowTitle(title=self._mode_title() if self.mode else "Lineups RB", subtitle="")
         header.set_title_widget(self.title_widget)
         tb = Adw.ToolbarView(content=main)
         tb.add_top_bar(header)
         split.set_content(Adw.NavigationPage(child=tb, title="Lineups"))
 
+    # -- choix du mode -------------------------------------------------------
+    def _build_modes_page(self):
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for mode, ready in (("ground", True), ("naval", True), ("inf", False)):
+            row = Adw.ActionRow(title=self.t("mode_" + mode), subtitle=self.t(f"mode_{mode}_desc"),
+                                activatable=True)
+            if ready:
+                row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+                row.connect("activated", lambda _r, m=mode: self._choose_mode(m))
+            else:                                   # infanterie : pas encore dans le jeu
+                row.add_suffix(Gtk.Label(label=self.t("not_yet"), css_classes=["tag", "tag-premium"],
+                                         valign=Gtk.Align.CENTER))
+                row.add_css_class("dim-label")
+                row.connect("activated", lambda *_: self._toast(self.t("not_yet_toast")))
+            lb.append(row)
+        return Adw.StatusPage(title=self.t("mode_title"),
+                              child=Adw.Clamp(maximum_size=480, child=lb))
+
+    def _show_modes(self):
+        self.stack.set_visible_child_name("modes")
+
+    def _choose_mode(self, mode):
+        self.mode = self.last_mode = mode
+        self.opts.mode = mode
+        self.opts.slots = list(self.slots_by_mode[mode])
+        self.nation = None
+        self.title_widget.set_title(self._mode_title())
+        self._save()
+        if self.data_ready:
+            self._regenerate()
+        else:
+            self.stack.set_visible_child_name("loading")      # _loaded() prendra le relais
+
+    def _refresh_view(self):
+        """Après reconstruction de l'interface (changement de langue)."""
+        if self.mode is not None and self.data_ready:
+            self._fill_sidebar()
+
     # -- chargement ----------------------------------------------------------
     def reload(self, force):
-        self.stack.set_visible_child_name("loading")
+        if self.mode is not None:
+            self.stack.set_visible_child_name("loading")
 
         def work():
             try:
@@ -608,8 +723,7 @@ class MainWindow(Adw.ApplicationWindow):
                     if tag:
                         tags[v["id"]] = tag
                     flags[v["id"]] = flag_emoji(origin_iso(r, v["country"], overrides))
-                lineups = br.generate_lineups(vehicles, self.opts)
-                GLib.idle_add(self._loaded, vehicles, urls, tags, flags, lineups, force)
+                GLib.idle_add(self._loaded, vehicles, urls, tags, flags, force)
             except Exception as exc:
                 GLib.idle_add(self._failed, str(exc))
 
@@ -620,15 +734,18 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name("error")
         return False
 
-    def _loaded(self, vehicles, urls, tags, flags, lineups, forced):
+    def _loaded(self, vehicles, urls, tags, flags, forced):
         self.vehicles, self.image_urls, self.tags, self.flags = vehicles, urls, tags, flags
-        self.lineups = lineups
+        self.data_ready = True
         if forced:
             self._toast(self.t("t_refreshed"))
-        self._fill_sidebar()
+        if self.mode is not None:                   # sinon l'écran de choix reste affiché
+            self._regenerate()
         return False
 
     def _regenerate(self):
+        if self.mode is None or not self.data_ready:
+            return
         self.stack.set_visible_child_name("loading")
 
         def work():
@@ -820,8 +937,12 @@ class MainWindow(Adw.ApplicationWindow):
                                 model=Gtk.StringList.new([LANG_NAMES[c] for c in codes]))
         lang_row.set_selected(codes.index(self.lang))
         grp_ui.add(lang_row)
+        sw_ask = Adw.SwitchRow(title=self.t("p_ask_mode"), active=self.ask_mode)
+        grp_ui.add(sw_ask)
 
-        grp = Adw.PreferencesGroup(title=self.t("p_comp"))
+        mode = self.cur_mode
+        valid = br.MODES[mode]["slot_classes"]
+        grp = Adw.PreferencesGroup(title=self.t("p_comp"), description=", ".join(SLOT_ORDER[mode]))
         page.add(grp)
         gap = Adw.SpinRow.new_with_range(0.0, 2.0, 0.1)
         gap.set_title(self.t("p_gap"))
@@ -831,7 +952,7 @@ class MainWindow(Adw.ApplicationWindow):
         grp.add(gap)
 
         slots = Adw.EntryRow(title=self.t("p_slots"))
-        slots.set_text(",".join(self.opts.slots))
+        slots.set_text(",".join(self.slots_by_mode[mode]))
         grp.add(slots)
 
         grp2 = Adw.PreferencesGroup(title=self.t("p_incl"))
@@ -841,6 +962,8 @@ class MainWindow(Adw.ApplicationWindow):
         sw_heli = Adw.SwitchRow(title=self.t("p_heli"), active=self.opts.heli)
         for r in (sw_prem, sw_cas, sw_heli):
             grp2.add(r)
+        sw_cas.set_sensitive(mode == "ground")      # sans effet en naval
+        sw_heli.set_sensitive(mode == "ground")
 
         def on_close(_w):
             parsed = []
@@ -849,24 +972,25 @@ class MainWindow(Adw.ApplicationWindow):
                 if not s:
                     continue
                 canon = br.CLASS_CANON.get(s.upper())
-                if canon is None:
+                if canon is None or canon not in valid:
                     self._toast(self.t("t_slot", s=s))
                     return False
                 parsed.append(canon)
-            new = (round(gap.get_value(), 1), parsed or list(br.DEFAULT_SLOTS),
+            new = (round(gap.get_value(), 1), parsed or list(br.MODES[mode]["slots"]),
                    sw_prem.get_active(), sw_cas.get_active(), sw_heli.get_active())
-            old = (self.opts.br_gap, self.opts.slots, self.opts.include_premium,
+            old = (self.opts.br_gap, self.slots_by_mode[mode], self.opts.include_premium,
                    self.opts.cas, self.opts.heli)
             new_lang = codes[lang_row.get_selected()]
             changed = new != old
             if changed:
-                (self.opts.br_gap, self.opts.slots, self.opts.include_premium,
+                (self.opts.br_gap, self.slots_by_mode[mode], self.opts.include_premium,
                  self.opts.cas, self.opts.heli) = new
+                self.opts.slots = list(self.slots_by_mode[mode])
+            self.ask_mode = sw_ask.get_active()
             if new_lang != self.lang:
                 self.lang = new_lang
                 self._build_ui()                      # retraduit toute l'interface
-                if self.lineups and not changed:
-                    self._fill_sidebar()
+                self._refresh_view()
             self._save()
             if changed:
                 self._regenerate()
@@ -881,7 +1005,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     # -- export PDF ----------------------------------------------------------
     def _on_export_pdf(self, *_):
-        dlg = Gtk.FileDialog(initial_name="lineups.pdf")
+        dlg = Gtk.FileDialog(initial_name=f"lineups-{self.cur_mode}.pdf")
         dlg.save(self, None, self._pdf_chosen)
 
     def _pdf_chosen(self, dlg, result):
@@ -890,11 +1014,11 @@ class MainWindow(Adw.ApplicationWindow):
         except GLib.Error:
             return                                  # annulé
         path = f.get_path()
-        lineups, gap = list(self.lineups), self.opts.br_gap
+        lineups, gap, mode = list(self.lineups), self.opts.br_gap, self.cur_mode
 
         def work():
             try:
-                br.render_pdf(lineups, path, gap=gap)
+                br.render_pdf(lineups, path, gap=gap, mode=mode)
                 GLib.idle_add(self._toast, self.t("t_pdf_ok", n=Path(path).name))
             except Exception as exc:
                 GLib.idle_add(self._toast, self.t("t_pdf_ko", e=exc))

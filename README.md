@@ -2,7 +2,7 @@
 
 ![](packaging/icons/128x128/io.github.pixtolero.WtBrLineups.png)
 
-Generate **Ground RB lineups** for War Thunder from live datamined Battle Ratings — with a CLI, a styled PDF report, and a GTK4 / libadwaita GUI.
+Generate **ground and naval RB lineups** for War Thunder from live datamined Battle Ratings — with a CLI, a styled PDF report, and a GTK4 / libadwaita GUI.
 
 Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThunder-Vehicles-API), which mines the game files after every update, so BRs always match the current game version.
 
@@ -13,8 +13,9 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 
 ## Features
 
+- **Game modes**: *mixed ground RB* and *mixed naval RB* (ships use their naval RB BR). The GUI asks which one at startup (it can remember your choice) and has a button to switch. *Infantry* is listed as **Not yet**: the mode isn't in the game.
 - **One-BR-step lineups**: for every top BR of a nation, builds a lineup from vehicles within `0.4` BR below the top vehicle (configurable, e.g. `--br-gap 1.0` for the classic RB matchmaking window).
-- **Slot composition**: fills slots in priority order (default `MBT, MBT, TD, Light, SPAA`), fully customizable.
+- **Slot composition**: fills slots in priority order, fully customizable per mode (ground default `MBT, MBT, TD, Light, SPAA`; naval default `Destroyer, Destroyer, Cruiser, Boat, Boat`).
 - **CAS & helicopters**: optionally include aircraft and helicopters, using their *Ground RB* BR (exactly what matters for a lineup). If the API has no ground BR for an aircraft, its air RB BR is used instead.
 - **Styled PDF report**: cover page with nation index and page references, one section per nation, purple BR badges, two-column layout, atomic lineup blocks (never split across pages). Pure Python stdlib — no reportlab, no pip.
 - **GTK4 GUI** (libadwaita): nation sidebar with flags, BR-band filters, name search, vehicle thumbnails fetched in the background, origin-country flags (sub-trees like Greek vehicles in the Israeli tree), Premium/Event/Pack tags, CAS/helicopter companion column per lineup.
@@ -88,6 +89,8 @@ rm -rf ~/.cache/wt_lineups ~/.config/wt_lineups      # optional: cache and setti
 
 ### GUI
 
+At startup, pick **Mixed ground RB** or **Mixed naval RB** (Infantry is shown as *Not yet*). Use the home button in the header to switch mode later; *Preferences → Interface* lets you skip this screen and reopen your last mode directly. Slots are saved separately for each mode.
+
 Launch **WT BR Lineups** from your application menu, or run `wt-br-lineups`. From a source checkout: `python3 br_lineups_gui.py`.
 
 ### CLI
@@ -99,6 +102,7 @@ python3 br_lineups.py --update                                   # force re-down
 python3 br_lineups.py --inspect                                  # diagnostics: countries/types/junk
 python3 br_lineups.py --inspect panther                          # dump data for matching vehicles
 python3 br_lineups.py --country germany --pdf lineups.pdf
+python3 br_lineups.py --mode naval --country usa --pdf naval.pdf   # naval RB lineups
 python3 br_lineups.py --country all --br-gap 0.4 --pdf out.pdf   # strict one-BR-step windows (default)
 python3 br_lineups.py --country usa --br-gap 1.0                 # classic ±1.0 RB matchmaking window
 python3 br_lineups.py --country all --include-premium --cas --heli --pdf full.pdf --json --out lineups.json
@@ -106,16 +110,27 @@ python3 br_lineups.py --country all --include-premium --cas --heli --pdf full.pd
 
 | Option | Effect |
 |---|---|
+| `--mode ground\|naval` | Game mode (default `ground`). `infantry` is reserved and only prints a notice: not in the game yet |
 | `--country all\|usa\|germany\|...` | Nation(s) to process (accepts aliases like `uk`, `ussr`) |
 | `--br-gap` | Max BR distance below the top vehicle (`0.4` = one BR step, default) |
-| `--slots` | Slot order, case-insensitive: `MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli` |
+| `--slots` | Slot order, case-insensitive. Ground: `MBT, TD, Light, Heavy, SPAA, Fighter, CAS, Heli`. Naval: `Boat, Barge, Frigate, Destroyer, Cruiser, Battleship` |
 | `--min-vehicles` | Skip lineups smaller than this (default 3) |
 | `--include-premium` | Include premium / pack / marketplace / event vehicles |
-| `--cas` / `--heli` | Allow CAS aircraft / helicopters (independently) |
+| `--cas` / `--heli` | Allow CAS aircraft / helicopters (independently; ground mode only) |
 | `--br` / `--range 5.0-7.0` | Restrict to one top BR or a top-BR range |
 | `--pdf FILE` | Write the styled PDF report |
 | `--json` / `--out FILE` | Machine-readable output (stdout if `--out` omitted) |
 | `--update` / `--inspect [FILTER]` | Force re-download / diagnostics |
+
+### Naval mode
+
+Ships are recognised from the API's vehicle type (boat, barge, frigate, destroyer, cruiser, battleship…) and use `realistic_br`, the naval RB BR. The exact spelling of naval types in the API was not verified when this mode was written, so if a ship class is missing or a nation shows no naval lineup, run:
+
+```bash
+python3 br_lineups.py --inspect          # see "unmapped type combos" at the end
+```
+
+and open an issue with that section: the mapping is one small table (`NAVAL_SUBSTR`).
 
 ### Sub-tree flags
 
