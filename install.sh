@@ -10,6 +10,7 @@
 #   ~/.local/bin/wt-br-lineups                    launcher
 #   ~/.local/share/applications/<app-id>.desktop  menu entry
 #   ~/.local/share/icons/hicolor/<size>/apps/     icon (PNG, 48 to 512 px)
+#   ~/.local/share/icons/hicolor/scalable/actions/ vehicle-type icons for the mode menu (SVG)
 set -euo pipefail
 
 APP_ID="io.github.pixtolero.WtBrLineups"
@@ -25,6 +26,7 @@ DESKTOP_DIR="$DATA_HOME/applications"
 DESKTOP_FILE="$DESKTOP_DIR/$APP_ID.desktop"
 ICON_THEME="$DATA_HOME/icons/hicolor"
 ICON_SIZES="48 64 128 256 512"
+TYPE_ICONS="tank plane heli ship soldier"          # wt-<name>-symbolic.svg (mode menu)
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -38,6 +40,7 @@ uninstall() {
     rm -f "$LAUNCHER" "$DESKTOP_FILE"
     for s in $ICON_SIZES; do rm -f "$ICON_THEME/${s}x${s}/apps/$APP_ID.png"; done
     rm -f "$ICON_THEME/scalable/apps/$APP_ID.svg"        # icon from earlier versions
+    for n in $TYPE_ICONS; do rm -f "$ICON_THEME/scalable/actions/wt-$n-symbolic.svg"; done
     refresh_caches
     echo "Uninstalled $NAME."
 }
@@ -66,7 +69,8 @@ case "${1:-}" in
 esac
 
 for f in br_lineups.py br_lineups_gui.py \
-         "packaging/$APP_ID.desktop" "packaging/icons/512x512/$APP_ID.png"; do
+         "packaging/$APP_ID.desktop" "packaging/icons/512x512/$APP_ID.png" \
+         "packaging/icon-theme/hicolor/scalable/actions/wt-tank-symbolic.svg"; do
     [ -f "$SRC/$f" ] || { echo "Missing $f next to install.sh" >&2; exit 1; }
 done
 
@@ -92,6 +96,11 @@ for s in $ICON_SIZES; do
     install -m 644 "$SRC/packaging/icons/${s}x${s}/$APP_ID.png" "$ICON_THEME/${s}x${s}/apps/$APP_ID.png"
 done
 rm -f "$ICON_THEME/scalable/apps/$APP_ID.svg"            # icon from earlier versions
+mkdir -p "$ICON_THEME/scalable/actions"
+for n in $TYPE_ICONS; do
+    install -m 644 "$SRC/packaging/icon-theme/hicolor/scalable/actions/wt-$n-symbolic.svg" \
+        "$ICON_THEME/scalable/actions/wt-$n-symbolic.svg"
+done
 
 cat > "$LAUNCHER" <<EOF
 #!/usr/bin/env bash

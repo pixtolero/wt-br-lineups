@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <rect fill="#bebebe" x="1" y="3" width="12" height=".9"/>
+  <rect fill="#bebebe" x="6.5" y="3.9" width=".9" height="2"/>
+  <path fill="#bebebe" d="M2.6 9.2A4.2 2.9 0 0 1 11 9.2A4.2 2.9 0 0 1 2.6 9.2Z"/>
+  <path fill="#bebebe" d="M10 8.3L14 7.7L14.2 5.2L15.2 5.2L15 9.4L10 9.7Z"/>
+  <rect fill="#bebebe" x="2.6" y="12.3" width="8.6" height=".8"/>
+  <rect fill="#bebebe" x="4.6" y="11.4" width=".7" height="1"/>
+  <rect fill="#bebebe" x="8.4" y="11.4" width=".7" height="1"/>
+</svg>

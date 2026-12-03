@@ -79,6 +79,7 @@ STRINGS = {
         "p_ui": "Interface", "p_lang": "Langue",
         "t_refreshed": "Données actualisées", "t_slot": "Slot inconnu : {s}",
         "t_pdf_ok": "PDF enregistré : {n}", "t_pdf_ko": "Échec de l'export : {e}",
+        "p_air": "Avions (chasseurs, attaquants, bombardiers)", "air_naval": "Avions",
         "mode_title": "Choisis un mode", "mode_ground": "RB terrestre mixte",
         "mode_ground_desc": "Chars, véhicules légers, DCA, avec CAS et hélicoptères en option",
         "mode_naval": "RB naval mixte", "mode_naval_desc": "Bateaux, destroyers, croiseurs et cuirassés",
@@ -102,6 +103,7 @@ STRINGS = {
         "p_ui": "Interface", "p_lang": "Language",
         "t_refreshed": "Data refreshed", "t_slot": "Unknown slot: {s}",
         "t_pdf_ok": "PDF saved: {n}", "t_pdf_ko": "Export failed: {e}",
+        "p_air": "Aircraft (fighters, attackers, bombers)", "air_naval": "Aircraft",
         "mode_title": "Choose a mode", "mode_ground": "Mixed ground RB",
         "mode_ground_desc": "Tanks, light vehicles, SPAA, with optional CAS and helicopters",
         "mode_naval": "Mixed naval RB", "mode_naval_desc": "Boats, destroyers, cruisers and battleships",
@@ -125,6 +127,7 @@ STRINGS = {
         "p_ui": "Oberfläche", "p_lang": "Sprache",
         "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
         "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
+        "p_air": "Flugzeuge (Jäger, Schlachtflugzeuge, Bomber)", "air_naval": "Flugzeuge",
         "mode_title": "Modus wählen", "mode_ground": "Gemischte Bodenschlacht (RB)",
         "mode_ground_desc": "Panzer, leichte Fahrzeuge, Flak, optional mit CAS und Hubschraubern",
         "mode_naval": "Gemischte Seeschlacht (RB)", "mode_naval_desc": "Boote, Zerstörer, Kreuzer und Schlachtschiffe",
@@ -148,6 +151,7 @@ STRINGS = {
         "p_ui": "Interfaccia", "p_lang": "Lingua",
         "t_refreshed": "Dati aggiornati", "t_slot": "Slot sconosciuto: {s}",
         "t_pdf_ok": "PDF salvato: {n}", "t_pdf_ko": "Esportazione non riuscita: {e}",
+        "p_air": "Aerei (caccia, attaccanti, bombardieri)", "air_naval": "Aerei",
         "mode_title": "Scegli una modalità", "mode_ground": "RB terrestre misto",
         "mode_ground_desc": "Carri, veicoli leggeri, contraerea, con CAS ed elicotteri opzionali",
         "mode_naval": "RB navale misto", "mode_naval_desc": "Barche, cacciatorpediniere, incrociatori e corazzate",
@@ -171,6 +175,7 @@ STRINGS = {
         "p_ui": "Interfaz", "p_lang": "Idioma",
         "t_refreshed": "Datos actualizados", "t_slot": "Slot desconocido: {s}",
         "t_pdf_ok": "PDF guardado: {n}", "t_pdf_ko": "Error al exportar: {e}",
+        "p_air": "Aviones (cazas, atacantes, bombarderos)", "air_naval": "Aviones",
         "mode_title": "Elige un modo", "mode_ground": "RB terrestre mixto",
         "mode_ground_desc": "Tanques, vehículos ligeros, antiaéreos, con CAS y helicópteros opcionales",
         "mode_naval": "RB naval mixto", "mode_naval_desc": "Lanchas, destructores, cruceros y acorazados",
@@ -194,6 +199,7 @@ STRINGS = {
         "p_ui": "Интерфейс", "p_lang": "Язык",
         "t_refreshed": "Данные обновлены", "t_slot": "Неизвестный слот: {s}",
         "t_pdf_ok": "PDF сохранён: {n}", "t_pdf_ko": "Ошибка экспорта: {e}",
+        "p_air": "Самолёты (истребители, штурмовики, бомбардировщики)", "air_naval": "Самолёты",
         "mode_title": "Выберите режим", "mode_ground": "Смешанные наземные РБ",
         "mode_ground_desc": "Танки, лёгкая техника, ЗСУ, по желанию штурмовики и вертолёты",
         "mode_naval": "Смешанные морские РБ", "mode_naval_desc": "Катера, эсминцы, крейсеры и линкоры",
@@ -265,8 +271,18 @@ def save_settings(data):
 
 SLOT_ORDER = {
     "ground": ["MBT", "TD", "Light", "Heavy", "SPAA", "Fighter", "CAS", "Heli"],
-    "naval": ["Boat", "Barge", "Frigate", "Destroyer", "Cruiser", "Battleship"],
+    "naval": ["Boat", "Barge", "Frigate", "Destroyer", "Cruiser", "Battleship", "Fighter", "CAS"],
 }
+
+# Icônes de types de véhicules affichées à côté de chaque mode (SVG symboliques dans
+# packaging/icon-theme/, recolorés par le thème). Repli texte si une icône est introuvable.
+MODE_ICONS = {
+    "ground": ["wt-tank-symbolic", "wt-plane-symbolic", "wt-heli-symbolic"],
+    "naval": ["wt-ship-symbolic", "wt-plane-symbolic"],
+    "inf": ["wt-soldier-symbolic"],
+}
+ICON_FALLBACK = {"wt-tank-symbolic": "▣", "wt-plane-symbolic": "✈", "wt-heli-symbolic": "🚁",
+                 "wt-ship-symbolic": "🚢", "wt-soldier-symbolic": "🪖"}
 
 
 def sanitize_slots(values, mode):
@@ -500,27 +516,40 @@ def fetch_image(vid, url):
 
 
 def air_companions(vehicles, lineup, opts):
-    """Avions CAS / hélicoptères jouables avec ce lineup (même fenêtre de BR),
+    """Avions / hélicoptères jouables avec ce lineup (même fenêtre de BR),
     sous forme [(clé_titre, [véhicules])], liste complète triée par BR décroissant.
-    Vide si CAS / hélico sont désactivés."""
-    if getattr(opts, "mode", "ground") != "ground":
-        return []                                   # pas d'avions dans un lineup naval
+    Terrestre : CAS (BR terrestre) et hélicoptères. Naval : avions seulement, avec leur BR aérien
+    (br_lineups.NAVAL_AIR_BR_KEY). Vide si l'option est désactivée."""
+    naval = getattr(opts, "mode", "ground") == "naval"
     top, gap = lineup["top_br"], opts.br_gap
     taken = {v["id"] for v in lineup["vehicles"]}
+    specs = ((("air_naval", br.CAS_CLASSES, opts.cas),) if naval else
+             (("air_cas", br.CAS_CLASSES, opts.cas), ("air_heli", br.HELI_CLASSES, opts.heli)))
     groups = []
-    for key, classes, enabled in (("air_cas", br.CAS_CLASSES, opts.cas),
-                                  ("air_heli", br.HELI_CLASSES, opts.heli)):
+    for key, classes, enabled in specs:
         if not enabled:
             continue
-        pool = [v for v in vehicles
-                if v["country"] == lineup["country"] and not v["blacklisted"]
-                and v["br"] is not None and v["class"] in classes and v["id"] not in taken
-                and top - gap - 1e-9 <= v["br"] <= top + 1e-9
-                and (opts.include_premium or not v["premium"])]
+        pool = []
+        for v in vehicles:
+            b = v.get("br_air") if naval else v["br"]
+            if (v["country"] == lineup["country"] and not v["blacklisted"] and b is not None
+                    and v["class"] in classes and v["id"] not in taken
+                    and top - gap - 1e-9 <= b <= top + 1e-9
+                    and (opts.include_premium or not v["premium"])):
+                pool.append({**v, "br": b} if naval else v)      # "br" = BR affiché sur la carte
         pool.sort(key=lambda v: (-v["br"], v["id"]))
         if pool:
             groups.append((key, pool))
     return groups
+
+
+def register_icon_paths():
+    """Rend les icônes du dépôt (packaging/icon-theme) visibles sans installation."""
+    theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+    here = Path(__file__).resolve().parent
+    for d in (here / "packaging" / "icon-theme", here / "icon-theme"):
+        if d.is_dir():
+            theme.add_search_path(str(d))
 
 
 # --------------------------------------------------------------------------- #
@@ -550,12 +579,14 @@ class MainWindow(Adw.ApplicationWindow):
         self.last_mode = saved.get("mode") if saved.get("mode") in br.MODES else "ground"
         self.mode = None if self.ask_mode else self.last_mode      # None = écran de choix affiché
         self.data_ready = False
+        # Avions : réglage séparé par mode ("cas" = ancien réglage terrestre ; naval activé par défaut).
+        self.cas_by_mode = {"ground": bool(saved.get("cas", False)), "naval": bool(saved.get("cas_naval", True))}
         self.opts = argparse.Namespace(
             country="all", br=None, range=None, mode=self.last_mode,
             br_gap=float(saved.get("br_gap", 0.4)), slots=list(self.slots_by_mode[self.last_mode]),
             min_vehicles=3,
             include_premium=bool(saved.get("include_premium", False)),
-            cas=bool(saved.get("cas", False)), heli=bool(saved.get("heli", False)), update=False)
+            cas=self.cas_by_mode[self.last_mode], heli=bool(saved.get("heli", False)), update=False)
 
         self._build_ui()
         self.reload(force=False)
@@ -576,7 +607,8 @@ class MainWindow(Adw.ApplicationWindow):
                        "ask_mode": self.ask_mode,
                        **{f"slots_{m}": v for m, v in self.slots_by_mode.items()},
                        "include_premium": self.opts.include_premium,
-                       "cas": self.opts.cas, "heli": self.opts.heli})
+                       "cas": self.cas_by_mode["ground"], "cas_naval": self.cas_by_mode["naval"],
+                       "heli": self.opts.heli})
 
     # -- UI ------------------------------------------------------------------
     def _build_ui(self):
@@ -672,6 +704,7 @@ class MainWindow(Adw.ApplicationWindow):
         for mode, ready in (("ground", True), ("naval", True), ("inf", False)):
             row = Adw.ActionRow(title=self.t("mode_" + mode), subtitle=self.t(f"mode_{mode}_desc"),
                                 activatable=True)
+            row.add_suffix(self._mode_icons(mode))
             if ready:
                 row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
                 row.connect("activated", lambda _r, m=mode: self._choose_mode(m))
@@ -684,6 +717,17 @@ class MainWindow(Adw.ApplicationWindow):
         return Adw.StatusPage(title=self.t("mode_title"),
                               child=Adw.Clamp(maximum_size=480, child=lb))
 
+    def _mode_icons(self, mode):
+        """Rangée d'icônes de types de véhicules (char, avion, hélico…) d'un mode."""
+        box = Gtk.Box(spacing=10, valign=Gtk.Align.CENTER, margin_end=4)
+        theme = Gtk.IconTheme.get_for_display(self.get_display())
+        for name in MODE_ICONS[mode]:
+            if theme.has_icon(name):
+                box.append(Gtk.Image(icon_name=name, pixel_size=24))
+            else:                                   # icône introuvable : repli en texte
+                box.append(Gtk.Label(label=ICON_FALLBACK.get(name, "•"), css_classes=["title-3"]))
+        return box
+
     def _show_modes(self):
         self.stack.set_visible_child_name("modes")
 
@@ -691,6 +735,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.mode = self.last_mode = mode
         self.opts.mode = mode
         self.opts.slots = list(self.slots_by_mode[mode])
+        self.opts.cas = self.cas_by_mode[mode]
         self.nation = None
         self.title_widget.set_title(self._mode_title())
         self._save()
@@ -958,12 +1003,11 @@ class MainWindow(Adw.ApplicationWindow):
         grp2 = Adw.PreferencesGroup(title=self.t("p_incl"))
         page.add(grp2)
         sw_prem = Adw.SwitchRow(title=self.t("p_prem"), active=self.opts.include_premium)
-        sw_cas = Adw.SwitchRow(title=self.t("p_cas"), active=self.opts.cas)
+        sw_cas = Adw.SwitchRow(title=self.t("p_air" if mode == "naval" else "p_cas"), active=self.opts.cas)
         sw_heli = Adw.SwitchRow(title=self.t("p_heli"), active=self.opts.heli)
         for r in (sw_prem, sw_cas, sw_heli):
             grp2.add(r)
-        sw_cas.set_sensitive(mode == "ground")      # sans effet en naval
-        sw_heli.set_sensitive(mode == "ground")
+        sw_heli.set_sensitive(mode == "ground")     # pas d'hélicoptères en naval
 
         def on_close(_w):
             parsed = []
@@ -986,6 +1030,7 @@ class MainWindow(Adw.ApplicationWindow):
                 (self.opts.br_gap, self.slots_by_mode[mode], self.opts.include_premium,
                  self.opts.cas, self.opts.heli) = new
                 self.opts.slots = list(self.slots_by_mode[mode])
+                self.cas_by_mode[mode] = self.opts.cas
             self.ask_mode = sw_ask.get_active()
             if new_lang != self.lang:
                 self.lang = new_lang
@@ -1031,6 +1076,7 @@ class App(Adw.Application):
         super().__init__(application_id="io.github.pixtolero.WtBrLineups", flags=Gio.ApplicationFlags.FLAGS_NONE)
 
     def do_activate(self):
+        register_icon_paths()
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(

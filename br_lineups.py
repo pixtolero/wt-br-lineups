@@ -158,8 +158,11 @@ MODES = {
     "ground": {"label": "Ground RB", "classes": GROUND_CLASSES, "slots": DEFAULT_SLOTS,
                "slot_classes": GROUND_CLASSES | AIR_CLASSES},
     "naval": {"label": "Naval RB", "classes": NAVAL_CLASSES, "slots": DEFAULT_NAVAL_SLOTS,
-              "slot_classes": NAVAL_CLASSES},
+              "slot_classes": NAVAL_CLASSES | CAS_CLASSES},
 }
+# Aircraft shown with a naval lineup use this API field as their BR. The API has no dedicated
+# "naval aircraft" BR, so the air RB BR is used; change this one constant to try another field.
+NAVAL_AIR_BR_KEY = "realistic_br"
 INFANTRY_MESSAGE = "Infantry mode is not available yet: it isn't in the game."
 
 BLACKLIST_PATTERNS = [
@@ -354,6 +357,8 @@ def normalize(raw):
         "country": country,
         "class": cls,
         "br": float(br) if br is not None else None,
+        # Air RB BR: the BR an aircraft carries next to a naval lineup (see NAVAL_AIR_BR_KEY)
+        "br_air": float(raw[NAVAL_AIR_BR_KEY]) if raw.get(NAVAL_AIR_BR_KEY) is not None else None,
         "type_raw": types,
         "premium": premium,
         "blacklisted": is_blacklisted(uid),
@@ -451,21 +456,27 @@ def generate_lineups(vehicles, args):
     mode = getattr(args, "mode", "ground")
     main_classes = MODES[mode]["classes"]
     air_ok = set()
-    if mode == "ground":                         # aircraft only make sense in ground lineups
-        if args.cas:
-            air_ok |= CAS_CLASSES
-        if args.heli:
-            air_ok |= HELI_CLASSES
+    if args.cas:                                 # fighters / attackers / bombers (ground and naval)
+        air_ok |= CAS_CLASSES
+    if args.heli and mode == "ground":           # helicopters only make sense in ground lineups
+        air_ok |= HELI_CLASSES
     countries = COUNTRIES if args.country == "all" else [args.country]
     for ctry in countries:
-        grounds = [
-            v for v in vehicles
-            if v["country"] == ctry
-            and not v["blacklisted"]
-            and v["br"] is not None
-            and (v["class"] in main_classes or v["class"] in air_ok)
-            and (args.include_premium or not v["premium"])
-        ]
+        grounds = []
+        for v in vehicles:
+            if v["country"] != ctry or v["blacklisted"]:
+                continue
+            if not (v["class"] in main_classes or v["class"] in air_ok):
+                continue
+            if not (args.include_premium or not v["premium"]):
+                continue
+            if mode == "naval" and v["class"] in AIR_CLASSES:
+                if v.get("br_air") is None:
+                    continue
+                v = {**v, "br": v["br_air"]}     # aircraft next to ships: air RB BR
+            elif v["br"] is None:
+                continue
+            grounds.append(v)
         tops = sorted({round(v["br"], 2) for v in grounds if v["class"] in main_classes})
         for top in tops:
             if args.br is not None and abs(top - args.br) > 1e-9:
@@ -820,7 +831,9 @@ def main():
     ap.add_argument("--min-vehicles", type=int, default=3)
     ap.add_argument("--include-premium", action="store_true",
                     help="also include premium/pack/marketplace/event vehicles")
-    ap.add_argument("--cas", action="store_true", help="allow CAS aircraft (fighters/attackers/bombers) in lineups (ground RB BR used)")
+    ap.add_argument("--cas", action="store_true",
+                    help="allow aircraft (fighters/attackers/bombers) in lineups: ground RB BR in ground mode, "
+                         "air RB BR in naval mode (add Fighter/CAS to --slots)")
     ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
     ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
     ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
