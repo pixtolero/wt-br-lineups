@@ -406,6 +406,10 @@ def diagnose_flags():
     print(f"\nCorrections manuelles : {FLAGS_FILE}")
 
 
+if __name__ == "__main__" and "--version" in sys.argv:
+    print(f"wt-br-lineups {br.__version__}")
+    sys.exit(0)
+
 if __name__ == "__main__" and "--prefixes" in sys.argv:
     diagnose_flags()
     sys.exit(0)
@@ -502,7 +506,7 @@ def fetch_image(vid, url):
         return path
     try:
         IMG_DIR.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(url, headers={"User-Agent": "br_lineups_gui/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": f"br_lineups_gui/{br.__version__}"})
         with urllib.request.urlopen(req, timeout=30) as r:
             data = r.read()
         tmp = path.with_suffix(path.suffix + ".tmp")

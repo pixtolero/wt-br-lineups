@@ -114,7 +114,8 @@ chmod 644 "$DESKTOP_FILE"
 
 refresh_caches
 
-echo "Installed $NAME -> $APP_DIR"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$SRC/br_lineups.py" | head -n 1)"
+echo "Installed $NAME ${VERSION:-} -> $APP_DIR"
 echo "Launch it from your application menu (\"WT BR Lineups\") or with: $NAME"
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;

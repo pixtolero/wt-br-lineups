@@ -163,6 +163,24 @@ GUI preferences live in `~/.config/wt_lineups/gui.json` (language, BR gap, slots
 - [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThunder-Vehicles-API) — BRs mined from the game files after every update.
 - Limits: 120 req/min burst, 10k req/72 h. The script paginates with a delay and caches everything, so normal use stays far below the limits.
 
+## Releases & versioning
+
+The project follows [Semantic Versioning](https://semver.org/); the version lives in `__version__` in `br_lineups.py` and changes are listed in [CHANGELOG.md](CHANGELOG.md). Check yours with `python3 br_lineups.py --version`.
+
+Each release on the [Releases page](https://github.com/pixtolero/wt-br-lineups/releases) provides a `.tar.gz`, a `.zip` and a `SHA256SUMS` file. To install from one:
+
+```bash
+tar xzf wt-br-lineups-X.Y.Z.tar.gz && cd wt-br-lineups-X.Y.Z && ./install.sh
+```
+
+### Releasing (maintainers)
+
+1. Add entries under `## [Unreleased]` in `CHANGELOG.md` while developing.
+2. On a clean `main`: `python3 scripts/release.py prepare X.Y.Z` (use `--dry-run` to preview). It bumps `__version__`, dates the changelog section, commits `Release vX.Y.Z` and creates the annotated tag.
+3. Publish: `git push origin main vX.Y.Z`. The **Release** workflow checks version/changelog/tag consistency, runs the tests, builds the archives and creates the GitHub release with the changelog section as notes.
+
+The **CI** workflow runs syntax checks, unit tests (`python3 -m unittest discover -s tests`) and the changelog check on every push and pull request.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

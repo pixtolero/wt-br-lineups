@@ -99,6 +99,10 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+# Single source of truth for the project version (semantic versioning, see CHANGELOG.md).
+# scripts/release.py bumps this line; the release workflow checks it against the git tag.
+__version__ = "1.0.0"
+
 API_BASE = "https://wtvehiclesapi.duckdns.org"
 CACHE_DIR = Path(os.environ.get("WT_LINEUPS_CACHE", Path.home() / ".cache" / "wt_lineups"))
 CACHE_FILE = CACHE_DIR / "vehicles_all.json"
@@ -180,7 +184,7 @@ log = lambda msg: print(msg, file=sys.stderr)
 # --------------------------------------------------------------------------- #
 def api_get(path, retries=3):
     url = API_BASE + path
-    req = urllib.request.Request(url, headers={"User-Agent": "br_lineups/4.3 (+lineup generator)"})
+    req = urllib.request.Request(url, headers={"User-Agent": f"br_lineups/{__version__} (+lineup generator)"})
     for attempt in range(1, retries + 1):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
@@ -818,6 +822,7 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
 # --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser(description="WT Ground / Naval RB lineups (one-BR-step windows) + styled PDF, data from WarThunder-Vehicles-API.")
+    ap.add_argument("--version", action="version", version=f"wt-br-lineups {__version__}")
     ap.add_argument("--mode", default="ground", choices=["ground", "naval", "infantry"],
                     help="ground (default) or naval; infantry is reserved (not in the game yet)")
     ap.add_argument("--country", default="all", choices=COUNTRIES + ["all"])
