@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+### Changed
+- New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
+
 ## [1.0.0] - 2026-12-04
 
 First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.py` docstring predates the public repository.)
