@@ -79,6 +79,7 @@ STRINGS = {
         "p_ui": "Interface", "p_lang": "Langue",
         "t_refreshed": "Données actualisées", "t_slot": "Slot inconnu : {s}",
         "t_pdf_ok": "PDF enregistré : {n}", "t_pdf_ko": "Échec de l'export : {e}",
+        "p_about": "À propos", "p_version": "Version", "p_check_update": "Rechercher une mise à jour", "t_up_to_date": "Vous avez la dernière version ({v})", "t_update_avail": "Nouvelle version disponible : {v}", "t_update_ko": "Vérification impossible : {e}", "p_download": "Télécharger",
         "p_air": "Avions (chasseurs, attaquants, bombardiers)", "air_naval": "Avions",
         "mode_title": "Choisis un mode", "mode_ground": "RB terrestre mixte",
         "mode_ground_desc": "Chars, véhicules légers, DCA, avec CAS et hélicoptères en option",
@@ -103,6 +104,7 @@ STRINGS = {
         "p_ui": "Interface", "p_lang": "Language",
         "t_refreshed": "Data refreshed", "t_slot": "Unknown slot: {s}",
         "t_pdf_ok": "PDF saved: {n}", "t_pdf_ko": "Export failed: {e}",
+        "p_about": "About", "p_version": "Version", "p_check_update": "Check for updates", "t_up_to_date": "You are up to date ({v})", "t_update_avail": "New version available: {v}", "t_update_ko": "Update check failed: {e}", "p_download": "Download",
         "p_air": "Aircraft (fighters, attackers, bombers)", "air_naval": "Aircraft",
         "mode_title": "Choose a mode", "mode_ground": "Mixed ground RB",
         "mode_ground_desc": "Tanks, light vehicles, SPAA, with optional CAS and helicopters",
@@ -127,6 +129,7 @@ STRINGS = {
         "p_ui": "Oberfläche", "p_lang": "Sprache",
         "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
         "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
+        "p_about": "Über", "p_version": "Version", "p_check_update": "Nach Updates suchen", "t_up_to_date": "Sie haben die neueste Version ({v})", "t_update_avail": "Neue Version verfügbar: {v}", "t_update_ko": "Update-Prüfung fehlgeschlagen: {e}", "p_download": "Herunterladen",
         "p_air": "Flugzeuge (Jäger, Schlachtflugzeuge, Bomber)", "air_naval": "Flugzeuge",
         "mode_title": "Modus wählen", "mode_ground": "Gemischte Bodenschlacht (RB)",
         "mode_ground_desc": "Panzer, leichte Fahrzeuge, Flak, optional mit CAS und Hubschraubern",
@@ -151,6 +154,7 @@ STRINGS = {
         "p_ui": "Interfaccia", "p_lang": "Lingua",
         "t_refreshed": "Dati aggiornati", "t_slot": "Slot sconosciuto: {s}",
         "t_pdf_ok": "PDF salvato: {n}", "t_pdf_ko": "Esportazione non riuscita: {e}",
+        "p_about": "Informazioni", "p_version": "Versione", "p_check_update": "Cerca aggiornamenti", "t_up_to_date": "Sei aggiornato ({v})", "t_update_avail": "Nuova versione disponibile: {v}", "t_update_ko": "Controllo non riuscito: {e}", "p_download": "Scarica",
         "p_air": "Aerei (caccia, attaccanti, bombardieri)", "air_naval": "Aerei",
         "mode_title": "Scegli una modalità", "mode_ground": "RB terrestre misto",
         "mode_ground_desc": "Carri, veicoli leggeri, contraerea, con CAS ed elicotteri opzionali",
@@ -175,6 +179,7 @@ STRINGS = {
         "p_ui": "Interfaz", "p_lang": "Idioma",
         "t_refreshed": "Datos actualizados", "t_slot": "Slot desconocido: {s}",
         "t_pdf_ok": "PDF guardado: {n}", "t_pdf_ko": "Error al exportar: {e}",
+        "p_about": "Acerca de", "p_version": "Versión", "p_check_update": "Buscar actualizaciones", "t_up_to_date": "Tienes la última versión ({v})", "t_update_avail": "Nueva versión disponible: {v}", "t_update_ko": "Error al comprobar: {e}", "p_download": "Descargar",
         "p_air": "Aviones (cazas, atacantes, bombarderos)", "air_naval": "Aviones",
         "mode_title": "Elige un modo", "mode_ground": "RB terrestre mixto",
         "mode_ground_desc": "Tanques, vehículos ligeros, antiaéreos, con CAS y helicópteros opcionales",
@@ -199,6 +204,7 @@ STRINGS = {
         "p_ui": "Интерфейс", "p_lang": "Язык",
         "t_refreshed": "Данные обновлены", "t_slot": "Неизвестный слот: {s}",
         "t_pdf_ok": "PDF сохранён: {n}", "t_pdf_ko": "Ошибка экспорта: {e}",
+        "p_about": "О программе", "p_version": "Версия", "p_check_update": "Проверить обновления", "t_up_to_date": "У вас последняя версия ({v})", "t_update_avail": "Доступна новая версия: {v}", "t_update_ko": "Не удалось проверить: {e}", "p_download": "Скачать",
         "p_air": "Самолёты (истребители, штурмовики, бомбардировщики)", "air_naval": "Самолёты",
         "mode_title": "Выберите режим", "mode_ground": "Смешанные наземные РБ",
         "mode_ground_desc": "Танки, лёгкая техника, ЗСУ, по желанию штурмовики и вертолёты",
@@ -978,6 +984,47 @@ class MainWindow(Adw.ApplicationWindow):
         win = Adw.PreferencesWindow(transient_for=self, modal=True, title=self.t("prefs"))
         page = Adw.PreferencesPage(title=self.t("p_page"), icon_name="emblem-system-symbolic")
         win.add(page)
+
+        grp_about = Adw.PreferencesGroup(title=self.t("p_about"))
+        page.add(grp_about)
+        ver_row = Adw.ActionRow(title=f"{self.t('p_version')} {br.__version__}")
+        upd_btn = Gtk.Button(label=self.t("p_check_update"), valign=Gtk.Align.CENTER)
+        ver_row.add_suffix(upd_btn)
+        grp_about.add(ver_row)
+        release_url = {}
+
+        def on_update_clicked(*_):
+            if release_url:                       # a newer release was found: open its page
+                Gio.AppInfo.launch_default_for_uri(release_url["url"], None)
+                return
+            upd_btn.set_sensitive(False)
+            ver_row.set_subtitle(self.t("loading"))
+
+            def work():
+                try:
+                    res = br.check_for_update()
+                except RuntimeError as exc:
+                    GLib.idle_add(done, None, str(exc))
+                else:
+                    GLib.idle_add(done, res, None)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def done(res, err):
+            upd_btn.set_sensitive(True)
+            if err:
+                msg = self.t("t_update_ko", e=err)
+            elif res["newer"]:
+                msg = self.t("t_update_avail", v=res["latest"])
+                release_url["url"] = res["url"]
+                upd_btn.set_label(self.t("p_download"))
+                upd_btn.add_css_class("suggested-action")
+            else:
+                msg = self.t("t_up_to_date", v=res["current"])
+            ver_row.set_subtitle(msg)
+            return False
+
+        upd_btn.connect("clicked", on_update_clicked)
 
         grp_ui = Adw.PreferencesGroup(title=self.t("p_ui"))
         page.add(grp_ui)

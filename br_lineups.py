@@ -94,6 +94,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import defaultdict
 from datetime import datetime
@@ -177,6 +178,44 @@ BLACKLIST_PATTERNS = [
 SYSTEM_SUFFIXES = ("_fcs", "_launcher", "_radar", "_command_post")
 
 log = lambda msg: print(msg, file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- #
+#  Update check                                                                #
+# --------------------------------------------------------------------------- #
+RELEASES_API = "https://api.github.com/repos/pixtolero/wt-br-lineups/releases/latest"
+
+
+def version_key(v):
+    """Sort key for 'X.Y.Z[-pre]' (a leading 'v' is accepted); a release sorts after its pre-releases."""
+    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$", str(v).strip())
+    if not m:
+        raise ValueError(f"invalid version: {v!r}")
+    pre = m.group(4)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), 1 if pre is None else 0, pre or "")
+
+
+def check_for_update(current=None, fetch=None):
+    """Ask GitHub for the latest release. Returns {"current", "latest", "url", "newer"}.
+    Raises RuntimeError if the check cannot be completed (offline, rate limit, bad answer).
+    `fetch` (url -> dict) is injectable for tests."""
+    current = current or __version__
+    def _fetch(url):
+        req = urllib.request.Request(url, headers={
+            "User-Agent": f"br_lineups/{__version__}", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read().decode("utf-8"))
+    try:
+        data = (fetch or _fetch)(RELEASES_API)
+        tag = str(data["tag_name"])
+        latest = tag.lstrip("v")
+        newer = version_key(latest) > version_key(current)
+        url = data.get("html_url") or "https://github.com/pixtolero/wt-br-lineups/releases"
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("no published release found" if e.code == 404 else str(e)) from e
+    except Exception as e:
+        raise RuntimeError(str(e)) from e
+    return {"current": current, "latest": latest, "url": url, "newer": newer}
 
 
 # --------------------------------------------------------------------------- #
@@ -823,6 +862,8 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
 def main():
     ap = argparse.ArgumentParser(description="WT Ground / Naval RB lineups (one-BR-step windows) + styled PDF, data from WarThunder-Vehicles-API.")
     ap.add_argument("--version", action="version", version=f"wt-br-lineups {__version__}")
+    ap.add_argument("--check-update", action="store_true",
+                    help="check GitHub for a newer release and exit (the only network call besides the API data)")
     ap.add_argument("--mode", default="ground", choices=["ground", "naval", "infantry"],
                     help="ground (default) or naval; infantry is reserved (not in the game yet)")
     ap.add_argument("--country", default="all", choices=COUNTRIES + ["all"])
@@ -847,6 +888,17 @@ def main():
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--out", default=None, help="write stdout output (md/json) to FILE")
     args = ap.parse_args()
+    if args.check_update:
+        try:
+            res = check_for_update()
+        except RuntimeError as e:
+            print(f"Update check failed: {e}", file=sys.stderr)
+            sys.exit(1)
+        if res["newer"]:
+            print(f"New version available: {res['latest']} (installed: {res['current']})\n{res['url']}")
+        else:
+            print(f"Up to date ({res['current']}).")
+        sys.exit(0)
 
     if args.range:
         m = re.match(r"^([\d.]+)-([\d.]+)$", args.range)

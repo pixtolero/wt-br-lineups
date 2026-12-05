@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+### Added
+- Update check: `--check-update` on the CLI and a "Check for updates" button in the GUI preferences (queries the latest GitHub release on demand only; nothing is sent automatically).
+
 ### Changed
 - New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
 

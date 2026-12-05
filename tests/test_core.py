@@ -43,5 +43,35 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(all(v["id"] != "p1" for l in out for v in l["vehicles"]))
 
 
+class UpdateCheckTests(unittest.TestCase):
+    @staticmethod
+    def fake(tag):
+        return lambda url: {"tag_name": tag, "html_url": "https://example/release"}
+
+    def test_newer(self):
+        r = br.check_for_update("1.0.0", self.fake("v1.0.1"))
+        self.assertTrue(r["newer"])
+        self.assertEqual((r["latest"], r["url"]), ("1.0.1", "https://example/release"))
+
+    def test_same_or_older(self):
+        self.assertFalse(br.check_for_update("1.0.0", self.fake("v1.0.0"))["newer"])
+        self.assertFalse(br.check_for_update("1.2.0", self.fake("v1.1.9"))["newer"])
+
+    def test_numeric_not_lexical(self):
+        self.assertTrue(br.check_for_update("1.9.0", self.fake("v1.10.0"))["newer"])
+
+    def test_prerelease(self):
+        self.assertTrue(br.check_for_update("1.0.0-rc.1", self.fake("v1.0.0"))["newer"])
+        self.assertFalse(br.check_for_update("1.0.0", self.fake("v1.0.0-rc.1"))["newer"])
+
+    def test_errors_become_runtimeerror(self):
+        with self.assertRaises(RuntimeError):
+            br.check_for_update("1.0.0", lambda u: {})
+        def boom(u):
+            raise OSError("offline")
+        with self.assertRaises(RuntimeError):
+            br.check_for_update("1.0.0", boom)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -165,7 +165,7 @@ GUI preferences live in `~/.config/wt_lineups/gui.json` (language, BR gap, slots
 
 ## Releases & versioning
 
-The project follows [Semantic Versioning](https://semver.org/); the version lives in `__version__` in `br_lineups.py` and changes are listed in [CHANGELOG.md](CHANGELOG.md). Check yours with `python3 br_lineups.py --version`.
+The project follows [Semantic Versioning](https://semver.org/); the version lives in `__version__` in `br_lineups.py` and changes are listed in [CHANGELOG.md](CHANGELOG.md). Check yours with `python3 br_lineups.py --version`, and look for a newer release with `python3 br_lineups.py --check-update` (or the *Check for updates* button in the GUI preferences). The check only runs when you ask for it and contacts `api.github.com`.
 
 Each release on the [Releases page](https://github.com/pixtolero/wt-br-lineups/releases) provides a `.tar.gz`, a `.zip` and a `SHA256SUMS` file. To install from one:
 
