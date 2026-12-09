@@ -8,7 +8,20 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 
 > ⚠️ Not affiliated with, or endorsed by, Gaijin Entertainment.
 
-![GUI screenshot](screenshots/gui.png)
+## Screenshots
+
+### Application
+
+| Home / mode selection | Ground RB lineups |
+|---|---|
+| ![Home screen](screenshots/home.png) | ![Ground RB lineups](screenshots/ground.png) |
+
+| Naval RB lineups | Preferences |
+|---|---|
+| ![Naval RB lineups](screenshots/naval.png) | ![Preferences](screenshots/preferences.png) |
+
+### PDF report
+
 ![PDF sample](screenshots/pdf.png)
 
 ## Features
