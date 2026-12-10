@@ -68,7 +68,7 @@ case "${1:-}" in
         ;;
 esac
 
-for f in br_lineups.py br_lineups_gui.py \
+for f in br_lineups.py br_lineups_gui.py names_override.json \
          "packaging/$APP_ID.desktop" "packaging/icons/512x512/$APP_ID.png" \
          "packaging/icon-theme/hicolor/scalable/actions/wt-tank-symbolic.svg"; do
     [ -f "$SRC/$f" ] || { echo "Missing $f next to install.sh" >&2; exit 1; }
@@ -90,7 +90,7 @@ MSG
 fi
 
 mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR"
-install -m 644 "$SRC/br_lineups.py" "$SRC/br_lineups_gui.py" "$APP_DIR/"
+install -m 644 "$SRC/br_lineups.py" "$SRC/br_lineups_gui.py" "$SRC/names_override.json" "$APP_DIR/"
 for s in $ICON_SIZES; do
     mkdir -p "$ICON_THEME/${s}x${s}/apps"
     install -m 644 "$SRC/packaging/icons/${s}x${s}/$APP_ID.png" "$ICON_THEME/${s}x${s}/apps/$APP_ID.png"

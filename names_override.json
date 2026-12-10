@@ -1,0 +1,11 @@
+{
+  "_comment": "Display-name overrides for br_lineups.py. 'ids': API identifier (lowercase) -> full name. 'tokens': one word (lowercase) -> how it is written, wherever it appears. Unknown words of 3 letters or fewer are uppercased by default (BMP, ZSU, SU...); real words go in 'tokens'. Keys starting with '_' are ignored.",
+  "ids": {
+  },
+  "tokens": {
+    "ram": "Ram",
+    "lee": "Lee",
+    "leo": "Leo",
+    "cat": "Cat"
+  }
+}

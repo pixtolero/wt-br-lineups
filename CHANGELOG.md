@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+### Added
+- `--inspect-junk [FILTER]`: lists every vehicle removed by a blacklist pattern or SPAA-system fusion, grouped by reason, with an obsolete-pattern check and a `*` on probable false positives.
+- `names_override.json` (`ids` and `tokens`) for display-name exceptions; `--names FILE`, `$WT_LINEUPS_NAMES`, `~/.config/wt_lineups/names_override.json`. Shipped and installed with the app.
+- `--fill-any` to restore the "any vehicle fills an empty slot" behaviour.
+- Vehicles carry `display_id` and `junk_reason`; JSON output has `display_id` and `missing_slots`.
+
+### Changed
+- A slot with no vehicle of its class now stays empty instead of being silently filled with another class: a warning summarises it, the PDF and markdown show `—`, the badge reads `4/5 slots filled`. Lineups with fewer than `min-vehicles - 2` filled slots are still skipped.
+- PDF text is measured with the exact Helvetica / Helvetica-Bold AFM widths instead of per-class estimates (right alignment and truncation are now accurate; a name too long for a single word is cut with an ellipsis).
+
+### Fixed
+- `dedupe_systems` no longer overwrites a vehicle's `id` (the API identifier is kept; the fused SPAA system's stem is in `display_id`), and `diag()` no longer depends on `vehicles` and the raw list staying aligned.
+- Short real words (`Ram`, `Lee`, `Leo`, `Cat`...) are no longer forced to uppercase when listed in `names_override.json`.
+
 ## [1.0.0] - 2026-12-05
 
 First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.py` docstring predates the public repository.)

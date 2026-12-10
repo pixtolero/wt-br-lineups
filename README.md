@@ -115,6 +115,7 @@ Run from the repository folder (or from `~/.local/share/wt-br-lineups/` once ins
 python3 br_lineups.py --update                                   # force re-download
 python3 br_lineups.py --inspect                                  # diagnostics: countries/types/junk
 python3 br_lineups.py --inspect panther                          # dump data for matching vehicles
+python3 br_lineups.py --inspect-junk                             # everything the filters removed, grouped by reason
 python3 br_lineups.py --country germany --pdf lineups.pdf
 python3 br_lineups.py --mode naval --country usa --pdf naval.pdf   # naval RB lineups
 python3 br_lineups.py --country all --br-gap 0.4 --pdf out.pdf   # strict one-BR-step windows (default)
@@ -135,6 +136,22 @@ python3 br_lineups.py --country all --include-premium --cas --heli --pdf full.pd
 | `--pdf FILE` | Write the styled PDF report |
 | `--json` / `--out FILE` | Machine-readable output (stdout if `--out` omitted) |
 | `--update` / `--inspect [FILTER]` | Force re-download / diagnostics |
+| `--inspect-junk [FILTER]` | List every vehicle removed by a blacklist pattern or SPAA-system fusion, with the reason; `*` marks entries that look like real vehicles (possible false positives). Run it after each game update |
+| `--fill-any` | A slot with no vehicle of its class stays empty (`—` in the PDF / markdown, `missing_slots` in the JSON). `--fill-any` fills it with the best unused vehicle of the mode instead |
+| `--names FILE` | Display-name overrides, see below |
+
+### Display-name overrides
+
+Names are derived from the API identifiers by a few heuristics (unknown words of 3 letters or fewer are uppercased: `BMP`, `ZSU`...). Exceptions go in a JSON file instead of new regexes. It is looked up in this order: `--names FILE`, `$WT_LINEUPS_NAMES`, `~/.config/wt_lineups/names_override.json`, then `names_override.json` next to the script (a starter file is shipped and installed):
+
+```json
+{
+  "ids":    {"usa_m3_lee": "M3 Lee"},
+  "tokens": {"ram": "Ram", "leo": "Leo"}
+}
+```
+
+`ids` replaces the whole display name of one vehicle (API identifier, lowercase); `tokens` fixes one word wherever it appears and also prevents the "letters + number" merge (`Ram 1`, not `RAM-1`). Keys starting with `_` are ignored. A malformed file is an error, never silently skipped.
 
 ### Naval mode
 

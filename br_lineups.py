@@ -82,10 +82,27 @@ Usage:
     python br_lineups.py --country usa --br-gap 1.0            # classic ±1.0 RB matchmaking window
     python br_lineups.py --country all --pdf out.pdf --json --out lineups.json
     python br_lineups.py --country all --include-premium --cas --heli --pdf full.pdf
+    python br_lineups.py --inspect-junk                        # everything the filters removed, by reason
+    python br_lineups.py --inspect-junk sdi_                   # ... narrowed to a substring
+    python br_lineups.py --country all --fill-any --pdf full.pdf   # fill empty slots with any vehicle of the mode
+    python br_lineups.py --names my_names.json --pdf out.pdf
 
 Lineup rule: for every top BR B of a nation, vehicles with B - br-gap <= BR <= B form a
 candidate pool; --slots composes a preset from that pool (MBT, MBT, TD, Light, SPAA by default).
+A slot with no vehicle of its class in the window stays EMPTY (shown as "—"); --fill-any restores
+the old "best unused vehicle of any class" fallback.
 Adjacent top BRs share vehicles by design (overlapping 0.4 windows).
+
+Name overrides (names_override.json):
+    Looked up in this order: --names FILE, $WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json,
+    then names_override.json next to this script. Format:
+        {
+          "ids":    {"usa_m3_lee": "M3 Lee"},       # whole vehicle: API identifier -> display name
+          "tokens": {"ram": "Ram", "leo": "Leo"}    # one word, wherever it appears
+        }
+    Keys starting with "_" are ignored (use "_comment"). A token override also stops the
+    "letters + number" merge ("Ram 1" instead of "RAM-1"). Unknown tokens of <= 3 letters are
+    still uppercased by default (BMP, ZSU, SU, IS ...): real words go in "tokens".
 """
 
 import argparse
@@ -94,6 +111,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from collections import defaultdict
@@ -303,37 +321,108 @@ ACRONYMS = {"vbci", "msc", "ags", "embt", "afv", "ifv", "isv", "mcv", "gbt", "sa
             "lep", "bn", "tes", "ttd", "hstv", "adats", "ebrc", "mgs", "ffl", "aml",
             "itv", "mttd", "cvr", "tl"}
 
+# Loaded from names_override.json (see load_name_overrides). Keys are lowercase.
+NAME_IDS = {}       # API identifier -> full display name
+NAME_TOKENS = {}    # single word    -> display form
+
+
+class NamesFileError(RuntimeError):
+    """names_override.json (or --names FILE) is missing or malformed."""
+
+
+def _names_candidates(explicit):
+    if explicit:
+        return [Path(explicit)]
+    cands = []
+    env = os.environ.get("WT_LINEUPS_NAMES")
+    if env:
+        cands.append(Path(env))
+    cands.append(Path.home() / ".config" / "wt_lineups" / "names_override.json")
+    cands.append(Path(__file__).resolve().with_name("names_override.json"))
+    return cands
+
+
+def load_name_overrides(explicit=None):
+    """Fill NAME_IDS / NAME_TOKENS from the first names_override.json found; returns its path or None.
+
+    A file that exists but is malformed raises NamesFileError: silently ignoring it would hide
+    exactly the corrections the user wrote."""
+    NAME_IDS.clear()
+    NAME_TOKENS.clear()
+    for path in _names_candidates(explicit):
+        if not path.is_file():
+            if explicit:
+                raise NamesFileError(f"--names: file not found: {path}")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise NamesFileError(f"name overrides {path}: cannot read ({exc})")
+        if not isinstance(data, dict):
+            raise NamesFileError(f"name overrides {path}: top level must be an object with 'ids' and/or 'tokens'")
+        for key, target in (("ids", NAME_IDS), ("tokens", NAME_TOKENS)):
+            section = data.get(key, {})
+            if not isinstance(section, dict):
+                raise NamesFileError(f"name overrides {path}: '{key}' must be an object")
+            for k, val in section.items():
+                if str(k).startswith("_") or not isinstance(val, str) or not val.strip():
+                    continue
+                target[str(k).strip().lower()] = val.strip()
+        log(f"[names] {path} ({len(NAME_IDS)} ids, {len(NAME_TOKENS)} tokens)")
+        return path
+    return None
+
+
 def prettify(unit_id):
+    override = NAME_IDS.get(unit_id.lower())
+    if override:
+        return override
     core = PREFIX_RE.sub("", unit_id)
     tokens = [t for t in core.split("_") if t]
-    out = []
+    out, protected = [], []        # protected[i]: token came from NAME_TOKENS, never merged
+
+    def push(text, prot=False):
+        out.append(text)
+        protected.append(prot)
+
     for t in tokens:
-        if t.isdigit():
+        fixed = NAME_TOKENS.get(t.lower())
+        if fixed is not None:
+            push(fixed, True)
+        elif t.isdigit():
             merged = False
-            if out:
+            if out and not protected[-1]:
                 prev = out[-1]
                 if re.fullmatch(r"[A-Za-z]{1,4}", prev) and prev.lower() not in NO_MERGE:
                     out[-1] = prev.upper() + "-" + t
                     merged = True
             if not merged:
-                out.append(t)
+                push(t)
         elif LETTER_LED.fullmatch(t):
             m = re.match(r"([a-z]{1,3})(\d.*)", t)
-            out.append(m.group(1).upper() + "-" + m.group(2).upper())
+            push(m.group(1).upper() + "-" + m.group(2).upper())
         elif DIGIT_LED.fullmatch(t):
-            out.append(t.upper())                      # 2a7v -> 2A7V, 122b -> 122B
+            push(t.upper())                            # 2a7v -> 2A7V, 122b -> 122B
         elif t.lower() in ACRONYMS or t.lower() in ROMAN or len(t) <= 3:
-            out.append(t.upper())                      # vbci -> VBCI, tow -> TOW, plss -> PLSS
+            push(t.upper())                            # vbci -> VBCI, bmp -> BMP; real words: names_override.json
         else:
-            out.append(t[0].upper() + t[1:])
+            push(t[0].upper() + t[1:])
     return " ".join(out)
 
 
 # --------------------------------------------------------------------------- #
 #  Normalization + cleaning                                                    #
 # --------------------------------------------------------------------------- #
+def blacklist_reason(unit_id):
+    """'pattern <regex>' for the first blacklist pattern that matches, else None."""
+    for pat in BLACKLIST_PATTERNS:
+        if re.search(pat, unit_id, re.IGNORECASE):
+            return f"pattern {pat}"
+    return None
+
+
 def is_blacklisted(unit_id):
-    return any(re.search(pat, unit_id, re.IGNORECASE) for pat in BLACKLIST_PATTERNS)
+    return blacklist_reason(unit_id) is not None
 
 
 def naval_class(tokens):
@@ -394,8 +483,11 @@ def normalize(raw):
     premium = bool(raw.get("is_premium")) or bool(raw.get("is_pack")) \
         or bool(raw.get("on_marketplace")) or bool(raw.get("event"))
 
+    reason = blacklist_reason(uid)
+
     return {
-        "id": uid,
+        "id": uid,                      # API identifier: never rewritten after this point
+        "display_id": uid,              # what the name was built from (the stem for fused systems)
         "name": prettify(uid),
         "country": country,
         "class": cls,
@@ -404,11 +496,16 @@ def normalize(raw):
         "br_air": float(raw[NAVAL_AIR_BR_KEY]) if raw.get(NAVAL_AIR_BR_KEY) is not None else None,
         "type_raw": types,
         "premium": premium,
-        "blacklisted": is_blacklisted(uid),
+        "blacklisted": reason is not None,
+        "junk_reason": reason,          # why it was filtered (None = kept); see --inspect-junk
     }
 
 
 def dedupe_systems(vehicles):
+    """Fuse radar-battery parts (xxx_fcs + xxx_launcher + ...) into ONE entry.
+
+    The representative keeps its original "id"; only "display_id" and "name" refer to
+    the shared stem. The other parts are flagged as junk with a reason."""
     by_id = {v["id"]: v for v in vehicles}
     groups = defaultdict(list)
     for v in vehicles:
@@ -423,20 +520,23 @@ def dedupe_systems(vehicles):
             for m in members:
                 dropped.append(m["id"])
                 m["blacklisted"] = True
+                m["junk_reason"] = m.get("junk_reason") or f"system part of existing vehicle '{stem}'"
             continue
         members.sort(key=lambda v: 0 if v["id"].endswith("_fcs") else 1)
         rep = members[0]
-        rep["id"] = stem
+        rep["display_id"] = stem
         rep["name"] = prettify(stem)
         dropped.extend(m["id"] for m in members[1:])
         for m in members[1:]:
             m["blacklisted"] = True
+            m["junk_reason"] = m.get("junk_reason") or f"fused into '{stem}' (kept: {rep['id']})"
     if dropped:
         log(f"[clean] fused {len(dropped)} radar-battery duplicates: {', '.join(sorted(dropped)[:6])}…")
     return vehicles
 
 
 def load_and_normalize(args):
+    load_name_overrides(getattr(args, "names", None))     # before normalize(): prettify() reads the overrides
     raws = load_vehicles(force=args.update)
     vehicles = [normalize(r) for r in raws]
     vehicles = dedupe_systems(vehicles)
@@ -452,9 +552,7 @@ def diag(vehicles, raws):
     countries = defaultdict(int)
     types = defaultdict(int)
     unmapped = defaultdict(int)
-    for v, r in zip(vehicles, raws):
-        if v["blacklisted"]:
-            continue
+    for v in alive:
         countries[v["country"]] += 1
         types[repr(v["type_raw"])] += 1
         if v["class"] is None:
@@ -462,7 +560,7 @@ def diag(vehicles, raws):
     with_br = sum(1 for v in alive if v["br"] is not None)
     print(f"vehicles: {len(raws)}  |  kept: {len(alive)}  |  junk/duplicates removed: {len(junk)}")
     print(f"kept with BR: {with_br}  |  kept without BR: {len(alive)-with_br}")
-    print("\njunk filtered (first 20):")
+    print("\njunk filtered (first 20) — full list with reasons: --inspect-junk")
     for v in junk[:20]:
         print(f"  {v['id']}")
     print("\ncountries seen:")
@@ -476,21 +574,69 @@ def diag(vehicles, raws):
         print(f"  {t}: {n}")
 
 
+def _looks_like_real_vehicle(v):
+    return v["class"] is not None and v["br"] is not None and v["country"] in COUNTRIES
+
+
+def junk_report(vehicles, filt=""):
+    """Everything removed by a blacklist pattern or by system fusion, grouped by reason.
+
+    '*' marks entries that look like regular vehicles (known nation, class and BR): if one of them
+    is a real playable vehicle, the pattern that caught it is a false positive."""
+    f = (filt or "").lower()
+    all_junk = [v for v in vehicles if v["blacklisted"]]
+    junk = [v for v in all_junk
+            if not f or f in v["id"].lower() or f in (v.get("junk_reason") or "").lower()
+            or f in (v["country"] or "")]
+    head = f"vehicles: {len(vehicles)}  |  filtered out: {len(all_junk)}"
+    if f:
+        head += f"  |  shown for filter {filt!r}: {len(junk)}"
+    print(head)
+
+    print("\nblacklist patterns (independent hit count over ALL vehicles):")
+    for pat in BLACKLIST_PATTERNS:
+        n = sum(1 for v in vehicles if re.search(pat, v["id"], re.IGNORECASE))
+        print(f"  {n:4d}  {pat}" + ("" if n else "    <- matches nothing (obsolete?)"))
+    print(f"  system suffixes fused: {', '.join(SYSTEM_SUFFIXES)}")
+
+    groups = defaultdict(list)
+    for v in junk:
+        groups[v.get("junk_reason")].append(v)
+    suspects = 0
+    for reason, items in sorted(groups.items(), key=lambda kv: (-len(kv[1]), str(kv[0]))):
+        print(f"\n== {reason} — {len(items)} vehicle(s)")
+        for v in sorted(items, key=lambda x: (str(x["country"]), x["br"] if x["br"] is not None else -1, x["id"])):
+            sus = _looks_like_real_vehicle(v)
+            suspects += sus
+            br_txt = f"{v['br']:g}" if v["br"] is not None else "-"
+            print(f" {'*' if sus else ' '} {v['id']:<42} {str(v['country']):<8} {str(v['class']):<9} {br_txt:>5}"
+                  f"{'  [P]' if v['premium'] else ''}")
+    if suspects:
+        print(f"\n* = {suspects} entr{'y' if suspects == 1 else 'ies'} with a known nation, class and BR: "
+              "if one is a real playable vehicle, its pattern is a false positive.")
+    elif not junk:
+        print("\n(nothing to show)")
+
+
 # --------------------------------------------------------------------------- #
 #  Lineup generation                                                           #
 # --------------------------------------------------------------------------- #
-def compose_lineup(window, slots, fallback=GROUND_CLASSES):
+def compose_lineup(window, slots, fallback=None):
+    """One entry per requested slot: {"slot": <class>, "vehicle": <vehicle or None>}.
+
+    A slot without a vehicle of its class stays empty (vehicle=None). With <fallback> (a set of
+    classes) the best unused vehicle of those classes takes it instead (--fill-any)."""
     used = set()
-    lineup = []
+    entries = []
     pool = sorted(window, key=lambda v: (-v["br"], v["id"]))
     for slot in slots:
         pick = next((v for v in pool if v["class"] == slot and v["id"] not in used), None)
-        if pick is None:
+        if pick is None and fallback:
             pick = next((v for v in pool if v["class"] in fallback and v["id"] not in used), None)
         if pick:
-            lineup.append(pick)
             used.add(pick["id"])
-    return lineup
+        entries.append({"slot": slot, "vehicle": pick})
+    return entries
 
 
 def generate_lineups(vehicles, args):
@@ -529,11 +675,31 @@ def generate_lineups(vehicles, args):
             window = [v for v in grounds if top - gap - 1e-9 <= v["br"] <= top + 1e-9]
             if len(window) < args.min_vehicles:
                 continue
-            lineup = compose_lineup(window, list(args.slots), main_classes)
-            if len(lineup) >= max(2, args.min_vehicles - 2):
+            entries = compose_lineup(window, list(args.slots),
+                                     main_classes if getattr(args, "fill_any", False) else None)
+            filled = sorted((e for e in entries if e["vehicle"]), key=lambda e: -e["vehicle"]["br"])
+            empty = [e for e in entries if not e["vehicle"]]
+            if len(filled) >= max(2, args.min_vehicles - 2):
                 out.append({"country": ctry, "top_br": top, "mode": mode,
-                            "vehicles": sorted(lineup, key=lambda v: -v["br"])})
+                            "vehicles": [e["vehicle"] for e in filled],
+                            "entries": filled + empty,             # filled rows by BR, then the empty slots
+                            "missing": [e["slot"] for e in empty]})
+    _log_missing_slots(out)
     return out
+
+
+def _log_missing_slots(lineups):
+    per_slot = defaultdict(int)
+    n = 0
+    for l in lineups:
+        if l["missing"]:
+            n += 1
+            for s in l["missing"]:
+                per_slot[s] += 1
+    if n:
+        detail = ", ".join(f"{s}: {c}" for s, c in sorted(per_slot.items()))
+        log(f"[warn] {n}/{len(lineups)} lineups have an unfilled slot ({detail}) — shown as '—'; "
+            f"--fill-any fills them with any vehicle of the mode instead")
 
 
 def render_markdown(lineups):
@@ -545,7 +711,11 @@ def render_markdown(lineups):
             cur = l["country"]
             lines.append(f"\n## {cur.upper()}")
         lines.append(f"\n### Top BR {l['top_br']}")
-        for v in l["vehicles"]:
+        for e in l["entries"]:
+            v = e["vehicle"]
+            if v is None:
+                lines.append(f"- — (no {e['slot']} in this BR window)")
+                continue
             prem = " [premium]" if v["premium"] else ""
             lines.append(f"- {v['name']} — {v['br']} {v['class']}{prem}")
     return "\n".join(lines) + "\n"
@@ -571,28 +741,61 @@ ROW_H = 12
 BLOCK_GAP = 12
 
 
-def _w_ratio(ch):
-    if ch.isdigit():
-        return 0.556
-    if ch.isupper():
-        return 0.72
-    if ch.islower():
-        return 0.56
-    if ch == " ":
-        return 0.28
-    return 0.5
+# Advance widths (1/1000 em) for codes 32..126 (WinAnsi), taken from the Adobe core-14 AFM files
+# (Helvetica, Helvetica-Bold); 39 = quotesingle and 96 = grave as in WinAnsiEncoding.
+_AFM_REG = (
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667,
+    611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667,
+    667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500,
+    222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+)
+_AFM_BOLD = (
+    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667,
+    611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667,
+    667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556,
+    278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+)
+
+# Common WinAnsi characters outside ASCII: (regular, bold) advance widths.
+_EXTRA_W = {
+    "–": (556, 556), "—": (1000, 1000), "…": (1000, 1000),   # en dash, em dash, ellipsis
+    "•": (350, 350), "·": (278, 278), "°": (400, 400),        # bullet, middle dot, degree
+    "×": (584, 584), "±": (584, 584), "ß": (611, 611),        # multiply, plus-minus, sharp s
+}
+_DEFAULT_W = (556, 556)
+
+
+def _char_w(ch, bold):
+    o = ord(ch)
+    table = _AFM_BOLD if bold else _AFM_REG
+    if 32 <= o <= 126:
+        return table[o - 32]
+    if ch in _EXTRA_W:
+        return _EXTRA_W[ch][1 if bold else 0]
+    base = unicodedata.normalize("NFD", ch)[:1]            # accented letter -> same width as its base
+    if base and base != ch and 32 <= ord(base) <= 126:
+        return table[ord(base) - 32]
+    return _DEFAULT_W[1 if bold else 0]
 
 
 def text_w(text, size, bold=False):
-    base = sum(_w_ratio(c) for c in str(text))
-    return base * size * (1.06 if bold else 1.0)
+    """Exact advance width in points of <text> in Helvetica(-Bold) at <size> pt (no kerning, as the PDF shows it)."""
+    return sum(_char_w(c, bold) for c in str(text)) * size / 1000.0
 
 
 def truncate_to(text, size, max_w, bold=False):
     words = str(text).split()
     while words and text_w(" ".join(words), size, bold) > max_w:
         words.pop()
-    return " ".join(words) if words else str(text)[:1]
+    if words:
+        return " ".join(words)
+    # even the first word is too wide: cut characters and mark it
+    s = str(text)
+    while s and text_w(s + "…", size, bold) > max_w:
+        s = s[:-1]
+    return (s + "…") if s else str(text)[:1]
 
 
 class PdfBuilder:
@@ -691,14 +894,15 @@ class PdfBuilder:
         self.top = y - 10
         self.col_top = self.top             # column 2 must also start below the band
 
-    def br_badge(self, label, count):
+    def br_badge(self, label, filled, total=None):
         """Purple badge 'TOP BR x.x — N vehicles'; fills the current column."""
+        total = filled if total is None else total
         y = self.top - BADGE_H
         bw = self.COL_W
         bx = self.MX + self.col * (self.COL_W + self.GUTTER)
         self.rect(bx, y, bw, BADGE_H, ACCENT)
         self.text_at(bx + 8, y + 4.5, f"TOP BR {label}", 9.5, bold=True, rgb=(1, 1, 1))
-        tail = f"{count} vehicles"
+        tail = f"{filled} vehicles" if filled == total else f"{filled}/{total} slots filled"
         self.text_at(bx + bw - 8 - text_w(tail, 8), y + 5, tail, 8, rgb=(0.92, 0.92, 1))
         self.top = y - BADGE_GAP
 
@@ -717,6 +921,16 @@ class PdfBuilder:
         self.text_at(x + self.COL_W - 70, cy, cls, 8, rgb=BR_GREY)
         # BR: right-aligned with its right edge INSIDE the column (was overflowing 28pt).
         self.text_at(x + self.COL_W - 40, cy, f"{br:g}", 8.5, bold=bold_top, align="right", width=36)
+
+    def empty_row(self, y_base, idx, slot):
+        """A slot with no vehicle of that class in the BR window: '—' instead of a name."""
+        x = self.MX + self.col * (self.COL_W + self.GUTTER)
+        if idx % 2 == 1:
+            self.rect(x, y_base - ROW_H, self.COL_W, ROW_H, SHADE)
+        cy = y_base - ROW_H / 2 - 2.8
+        self.text_at(x + 4, cy, "\u2014  empty slot", 8.5, rgb=BR_GREY)
+        self.text_at(x + self.COL_W - 70, cy, slot, 8, rgb=BR_GREY)
+        self.text_at(x + self.COL_W - 40, cy, "\u2014", 8.5, rgb=BR_GREY, align="right", width=36)
 
     # -- save ------------------------------------------------------------------------
     def save(self, path):
@@ -777,6 +991,7 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
     for l in lineups:
         by_nation[l["country"]].append(l)
     total_vehs = sum(len(l["vehicles"]) for l in lineups)
+    empty_slots = sum(len(l["missing"]) for l in lineups)
 
     # ---- nation sections first (their page starts feed the cover) ----------------
     starts = {}
@@ -792,12 +1007,17 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
         for l in lists:
             # Reserve the FULL block (badge + rows + trailing gap) before drawing:
             # a lineup block can never be split across a page or column boundary.
-            block_h = BADGE_H + BADGE_GAP + ROW_H * len(l["vehicles"]) + BLOCK_GAP
+            n_rows = len(l["entries"])
+            block_h = BADGE_H + BADGE_GAP + ROW_H * n_rows + BLOCK_GAP
             pdf._ensure(block_h)
-            pdf.br_badge(f"{l['top_br']:g}", len(l["vehicles"]))
+            pdf.br_badge(f"{l['top_br']:g}", len(l["vehicles"]), n_rows)
             y_base = pdf.top
-            for i, v in enumerate(l["vehicles"]):
-                pdf.vehicle_row(y_base, i, v["name"], v["class"], v["br"], v["premium"], bold_top=(i == 0))
+            for i, e in enumerate(l["entries"]):
+                v = e["vehicle"]
+                if v is None:
+                    pdf.empty_row(y_base, i, e["slot"])
+                else:
+                    pdf.vehicle_row(y_base, i, v["name"], v["class"], v["br"], v["premium"], bold_top=(i == 0))
                 y_base -= ROW_H
             pdf.top = y_base - BLOCK_GAP
 
@@ -822,6 +1042,8 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
         ("Data source", "WarThunder-Vehicles-API (datamine of current game version)"),
         ("Lineup rule", f"vehicles within {gap:g} BR below each Top BR"),
     ]
+    if empty_slots:
+        stats.append(("Empty slots", f"{empty_slots} shown as \u2014 (no vehicle of that class in the BR window)"))
     for label, value in stats:
         pdf.text_at(pdf.MX, y, label, 9, bold=True, rgb=BR_GREY)
         pdf.text_at(pdf.MX + 90, y, value, 9)
@@ -881,9 +1103,18 @@ def main():
                     help="allow aircraft (fighters/attackers/bombers) in lineups: ground RB BR in ground mode, "
                          "air RB BR in naval mode (add Fighter/CAS to --slots)")
     ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
+    ap.add_argument("--fill-any", action="store_true",
+                    help="fill a slot that has no vehicle of its class with the best unused vehicle of the mode "
+                         "(default: leave it empty, shown as '—')")
+    ap.add_argument("--names", metavar="FILE", default=None,
+                    help="display-name overrides (JSON with 'ids' and/or 'tokens'); default: "
+                         "$WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json, then next to the script")
     ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
     ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
                     help="no arg: diagnostics (countries/types/junk). With arg: dump matching vehicles")
+    ap.add_argument("--inspect-junk", nargs="?", const="", metavar="FILTER",
+                    help="list every vehicle removed by a blacklist pattern or system fusion, grouped by reason "
+                         "(optional substring filter on id / reason / country)")
     ap.add_argument("--pdf", metavar="FILE", help="write the PDF report to FILE")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--out", default=None, help="write stdout output (md/json) to FILE")
@@ -920,7 +1151,15 @@ def main():
         slots.append(canon)
     args.slots = slots
 
-    vehicles, raws = load_and_normalize(args)
+    try:
+        vehicles, raws = load_and_normalize(args)
+    except NamesFileError as exc:
+        log(f"[error] {exc}")
+        sys.exit(2)
+
+    if args.inspect_junk is not None:
+        junk_report(vehicles, args.inspect_junk)
+        return
 
     if args.inspect is not None:
         if args.inspect == "":
@@ -928,6 +1167,7 @@ def main():
             return
         matches = [v for v in vehicles
                    if args.inspect.lower() in v["id"].lower()
+                   or args.inspect.lower() in v["display_id"].lower()
                    or any(args.inspect.lower() in t.lower() for t in v["type_raw"])]
         print(json.dumps(matches[:20], indent=2, default=str))
         return
@@ -941,8 +1181,9 @@ def main():
 
     text = json.dumps(
         [{"country": l["country"], "mode": l.get("mode", args.mode), "top_br": l["top_br"],
-          "vehicles": [{"id": v["id"], "name": v["name"], "br": v["br"], "class": v["class"],
-                        "premium": v["premium"]} for v in l["vehicles"]]}
+          "vehicles": [{"id": v["id"], "display_id": v.get("display_id", v["id"]), "name": v["name"],
+                        "br": v["br"], "class": v["class"], "premium": v["premium"]} for v in l["vehicles"]],
+          "missing_slots": l["missing"]}
          for l in lineups],
         indent=2) if args.json else render_markdown(lineups)
     if args.out:
