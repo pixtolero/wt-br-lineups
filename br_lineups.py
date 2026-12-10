@@ -84,13 +84,14 @@ Usage:
     python br_lineups.py --country all --include-premium --cas --heli --pdf full.pdf
     python br_lineups.py --inspect-junk                        # everything the filters removed, by reason
     python br_lineups.py --inspect-junk sdi_                   # ... narrowed to a substring
-    python br_lineups.py --country all --fill-any --pdf full.pdf   # fill empty slots with any vehicle of the mode
+    python br_lineups.py --country all --strict-slots --pdf strict.pdf   # leave a slot empty ("—") if its class is missing
     python br_lineups.py --names my_names.json --pdf out.pdf
 
 Lineup rule: for every top BR B of a nation, vehicles with B - br-gap <= BR <= B form a
 candidate pool; --slots composes a preset from that pool (MBT, MBT, TD, Light, SPAA by default).
-A slot with no vehicle of its class in the window stays EMPTY (shown as "—"); --fill-any restores
-the old "best unused vehicle of any class" fallback.
+A slot with no vehicle of its class in the window is filled with the best unused vehicle of the mode
+(a message on stderr says how many lineups needed it); --strict-slots leaves it EMPTY instead,
+shown as "—" in the PDF / markdown and listed in "missing_slots" in the JSON.
 Adjacent top BRs share vehicles by design (overlapping 0.4 windows).
 
 Name overrides (names_override.json):
@@ -622,10 +623,10 @@ def junk_report(vehicles, filt=""):
 #  Lineup generation                                                           #
 # --------------------------------------------------------------------------- #
 def compose_lineup(window, slots, fallback=None):
-    """One entry per requested slot: {"slot": <class>, "vehicle": <vehicle or None>}.
+    """One entry per requested slot: {"slot": <class>, "vehicle": <vehicle or None>, "substituted": bool}.
 
-    A slot without a vehicle of its class stays empty (vehicle=None). With <fallback> (a set of
-    classes) the best unused vehicle of those classes takes it instead (--fill-any)."""
+    A slot without a vehicle of its class stays empty (vehicle=None) unless <fallback> (a set of
+    classes) is given: then the best unused vehicle of those classes takes it ("substituted")."""
     used = set()
     entries = []
     pool = sorted(window, key=lambda v: (-v["br"], v["id"]))
@@ -635,7 +636,8 @@ def compose_lineup(window, slots, fallback=None):
             pick = next((v for v in pool if v["class"] in fallback and v["id"] not in used), None)
         if pick:
             used.add(pick["id"])
-        entries.append({"slot": slot, "vehicle": pick})
+        entries.append({"slot": slot, "vehicle": pick,
+                        "substituted": bool(pick and pick["class"] != slot)})
     return entries
 
 
@@ -675,31 +677,43 @@ def generate_lineups(vehicles, args):
             window = [v for v in grounds if top - gap - 1e-9 <= v["br"] <= top + 1e-9]
             if len(window) < args.min_vehicles:
                 continue
-            entries = compose_lineup(window, list(args.slots),
-                                     main_classes if getattr(args, "fill_any", False) else None)
+            strict = getattr(args, "strict_slots", False)
+            entries = compose_lineup(window, list(args.slots), None if strict else main_classes)
             filled = sorted((e for e in entries if e["vehicle"]), key=lambda e: -e["vehicle"]["br"])
             empty = [e for e in entries if not e["vehicle"]]
             if len(filled) >= max(2, args.min_vehicles - 2):
                 out.append({"country": ctry, "top_br": top, "mode": mode,
                             "vehicles": [e["vehicle"] for e in filled],
-                            "entries": filled + empty,             # filled rows by BR, then the empty slots
-                            "missing": [e["slot"] for e in empty]})
-    _log_missing_slots(out)
+                            # rows to draw: filled ones by BR; with --strict-slots also the empty slots
+                            "entries": filled + empty if strict else filled,
+                            "missing": [e["slot"] for e in empty],
+                            "substituted": [e["slot"] for e in filled if e["substituted"]]})
+    _log_slot_report(out, strict=getattr(args, "strict_slots", False))
     return out
 
 
-def _log_missing_slots(lineups):
-    per_slot = defaultdict(int)
-    n = 0
-    for l in lineups:
-        if l["missing"]:
-            n += 1
-            for s in l["missing"]:
-                per_slot[s] += 1
-    if n:
-        detail = ", ".join(f"{s}: {c}" for s, c in sorted(per_slot.items()))
-        log(f"[warn] {n}/{len(lineups)} lineups have an unfilled slot ({detail}) — shown as '—'; "
-            f"--fill-any fills them with any vehicle of the mode instead")
+def _log_slot_report(lineups, strict=False):
+    """One stderr summary: which slots had no vehicle of their class and what happened to them."""
+    def tally(key):
+        per_slot, n = defaultdict(int), 0
+        for l in lineups:
+            if l[key]:
+                n += 1
+                for sl in l[key]:
+                    per_slot[sl] += 1
+        return n, ", ".join(f"{sl}: {c}" for sl, c in sorted(per_slot.items()))
+
+    n_sub, d_sub = tally("substituted")
+    n_miss, d_miss = tally("missing")
+    if n_sub:
+        log(f"[info] {n_sub}/{len(lineups)} lineups use a vehicle of another class to fill a slot ({d_sub}); "
+            f"--strict-slots leaves such slots empty instead")
+    if n_miss:
+        if strict:
+            log(f"[warn] {n_miss}/{len(lineups)} lineups have an unfilled slot ({d_miss}) — shown as '—'")
+        else:
+            log(f"[info] {n_miss}/{len(lineups)} lineups have fewer vehicles than slots ({d_miss}): "
+                f"not enough vehicles in the BR window")
 
 
 def render_markdown(lineups):
@@ -991,7 +1005,7 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
     for l in lineups:
         by_nation[l["country"]].append(l)
     total_vehs = sum(len(l["vehicles"]) for l in lineups)
-    empty_slots = sum(len(l["missing"]) for l in lineups)
+    empty_slots = sum(1 for l in lineups for e in l["entries"] if e["vehicle"] is None)   # only --strict-slots draws them
 
     # ---- nation sections first (their page starts feed the cover) ----------------
     starts = {}
@@ -1103,9 +1117,9 @@ def main():
                     help="allow aircraft (fighters/attackers/bombers) in lineups: ground RB BR in ground mode, "
                          "air RB BR in naval mode (add Fighter/CAS to --slots)")
     ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
-    ap.add_argument("--fill-any", action="store_true",
-                    help="fill a slot that has no vehicle of its class with the best unused vehicle of the mode "
-                         "(default: leave it empty, shown as '—')")
+    ap.add_argument("--strict-slots", action="store_true",
+                    help="leave a slot empty ('—' in the PDF / markdown, 'missing_slots' in the JSON) when no vehicle "
+                         "of its class is in the BR window (default: fill it with the best unused vehicle of the mode)")
     ap.add_argument("--names", metavar="FILE", default=None,
                     help="display-name overrides (JSON with 'ids' and/or 'tokens'); default: "
                          "$WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json, then next to the script")

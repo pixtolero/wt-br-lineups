@@ -8,11 +8,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 ### Added
 - `--inspect-junk [FILTER]`: lists every vehicle removed by a blacklist pattern or SPAA-system fusion, grouped by reason, with an obsolete-pattern check and a `*` on probable false positives.
 - `names_override.json` (`ids` and `tokens`) for display-name exceptions; `--names FILE`, `$WT_LINEUPS_NAMES`, `~/.config/wt_lineups/names_override.json`. Shipped and installed with the app.
-- `--fill-any` to restore the "any vehicle fills an empty slot" behaviour.
+- `--strict-slots`: leave a slot empty (`—` in the PDF and markdown, `missing_slots` in the JSON) when no vehicle of its class is in the BR window. Default behaviour is unchanged: the slot takes the best unused vehicle of the mode.
 - Vehicles carry `display_id` and `junk_reason`; JSON output has `display_id` and `missing_slots`.
 
 ### Changed
-- A slot with no vehicle of its class now stays empty instead of being silently filled with another class: a warning summarises it, the PDF and markdown show `—`, the badge reads `4/5 slots filled`. Lineups with fewer than `min-vehicles - 2` filled slots are still skipped.
+- When a slot is filled by a vehicle of another class, or a lineup has fewer vehicles than slots, one summary line on stderr says how many lineups are concerned and for which slots.
 - PDF text is measured with the exact Helvetica / Helvetica-Bold AFM widths instead of per-class estimates (right alignment and truncation are now accurate; a name too long for a single word is cut with an ellipsis).
 
 ### Fixed

@@ -137,7 +137,7 @@ python3 br_lineups.py --country all --include-premium --cas --heli --pdf full.pd
 | `--json` / `--out FILE` | Machine-readable output (stdout if `--out` omitted) |
 | `--update` / `--inspect [FILTER]` | Force re-download / diagnostics |
 | `--inspect-junk [FILTER]` | List every vehicle removed by a blacklist pattern or SPAA-system fusion, with the reason; `*` marks entries that look like real vehicles (possible false positives). Run it after each game update |
-| `--fill-any` | A slot with no vehicle of its class stays empty (`—` in the PDF / markdown, `missing_slots` in the JSON). `--fill-any` fills it with the best unused vehicle of the mode instead |
+| `--strict-slots` | By default a slot with no vehicle of its class takes the best unused vehicle of the mode (a message on stderr tells how many lineups needed it). With `--strict-slots` it stays empty: `—` in the PDF / markdown, `missing_slots` in the JSON |
 | `--names FILE` | Display-name overrides, see below |
 
 ### Display-name overrides

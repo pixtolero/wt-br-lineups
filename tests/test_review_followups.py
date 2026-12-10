@@ -128,29 +128,41 @@ class SlotTests(unittest.TestCase):
         entries = br.compose_lineup(self.window(), ["MBT", "MBT", "TD", "Light", "SPAA"],
                                     fallback=br.GROUND_CLASSES)
         self.assertEqual([e["vehicle"]["id"] if e["vehicle"] else None for e in entries],
-                         ["m1", "m2", "l1", "m3", None])           # TD takes the best unused vehicle (l1), Light then m3;
+                         ["m1", "m2", "l1", "m3", None])
+        self.assertEqual([e["substituted"] for e in entries], [False, False, True, True, False])           # TD takes the best unused vehicle (l1), Light then m3;
                                                                    # pool exhausted: SPAA stays empty
 
-    def test_generate_reports_missing_slots(self):
-        vs = [veh(f"t{i}", "MBT", 5.0 - 0.1 * i) for i in range(4)]
-        out = br.generate_lineups(vs, gen_args())
-        top = max(out, key=lambda l: l["top_br"])
-        self.assertEqual(top["missing"], ["TD", "Light", "SPAA"])
-        self.assertEqual(len(top["vehicles"]), 2)
-        self.assertEqual([e["slot"] for e in top["entries"][-3:]], ["TD", "Light", "SPAA"])
-        filled = br.generate_lineups(vs, gen_args(fill_any=True))
-        self.assertGreater(len(max(filled, key=lambda l: l["top_br"])["vehicles"]), 2)
-
-    def test_markdown_and_pdf_mark_empty_slots(self):
+    def lineups(self, **kw):
         vs = [veh(f"t{i}", "MBT", 5.0 - 0.1 * i) for i in range(4)]
         for v in vs:
             v["name"], v["premium"] = v["id"].upper(), False
-        out = br.generate_lineups(vs, gen_args())
-        self.assertIn("— (no TD in this BR window)", br.render_markdown(out))
+        return br.generate_lineups(vs, gen_args(**kw))
+
+    def test_default_fills_slots_with_other_vehicles(self):
+        top = max(self.lineups(), key=lambda l: l["top_br"])
+        self.assertEqual(len(top["vehicles"]), 4)                      # 4 vehicles available -> 4 rows, no "—"
+        self.assertTrue(all(e["vehicle"] for e in top["entries"]))
+        self.assertEqual(top["substituted"], ["TD", "Light"])
+        self.assertEqual(top["missing"], ["SPAA"])                     # pool exhausted: nothing left to put there
+        md = br.render_markdown(self.lineups())
+        self.assertNotIn("\u2014 (no", md)
+
+    def test_strict_slots_reports_missing_slots(self):
+        top = max(self.lineups(strict_slots=True), key=lambda l: l["top_br"])
+        self.assertEqual(top["missing"], ["TD", "Light", "SPAA"])
+        self.assertEqual(len(top["vehicles"]), 2)
+        self.assertEqual([e["slot"] for e in top["entries"][-3:]], ["TD", "Light", "SPAA"])
+        self.assertEqual(top["substituted"], [])
+        self.assertIn("\u2014 (no TD in this BR window)", br.render_markdown(self.lineups(strict_slots=True)))
+
+    def test_pdf_renders_both_modes(self):
         with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "x.pdf"
-            br.render_pdf(out, str(path))
-            self.assertTrue(path.read_bytes().startswith(b"%PDF-1.4"))
+            for strict in (False, True):
+                path = Path(d) / f"x{int(strict)}.pdf"
+                br.render_pdf(self.lineups(strict_slots=strict), str(path))
+                data = path.read_bytes()
+                self.assertTrue(data.startswith(b"%PDF-1.4"))
+                self.assertEqual(b"empty slot" in data, strict)       # "—  empty slot" rows only with --strict-slots
 
 
 class TextMetricsTests(unittest.TestCase):
