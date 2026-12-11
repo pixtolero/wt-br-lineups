@@ -1,0 +1,182 @@
+name: Packages
+
+# Builds the distribution packages (deb, rpm, Arch, Nix) and checks that each one installs and starts.
+#  - pull requests touching the packaging: build + test only
+#  - release.yml calls this workflow after publishing a release and attaches the artifacts to it
+on:
+  pull_request:
+    paths:
+      - Makefile
+      - packaging/**
+      - flake.nix
+      - flake.lock
+      - br_lineups.py
+      - br_lineups_gui.py
+      - names_override.json
+      - .github/workflows/packages.yml
+  workflow_call:
+    inputs:
+      ref:
+        description: "Tag or ref to build"
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Source tarball
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - id: v
+        run: |
+          VERSION="$(make -s version)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          git archive --format=tar.gz --prefix="wt-br-lineups-${VERSION}/" -o "wt-br-lineups-${VERSION}.tar.gz" HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: wt-br-lineups-*.tar.gz
+          retention-days: 7
+
+  lint:
+    name: Desktop file + AppStream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - run: sudo apt-get update && sudo apt-get install -y desktop-file-utils appstream
+      - run: make check
+
+  deb:
+    name: Debian / Ubuntu (.deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - run: sudo apt-get update && sudo apt-get install -y build-essential debhelper devscripts dpkg-dev lintian
+      - name: Build
+        run: packaging/build-deb.sh dist
+      - name: Lintian
+        run: lintian --fail-on error --display-info dist/*.deb
+      - name: Package contents
+        run: dpkg-deb --info dist/*.deb && dpkg-deb --contents dist/*.deb
+      - name: Install and smoke test
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          wt-br-lineups-cli --version
+          python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); print('GTK4 + libadwaita importable')"
+          test -f /usr/share/applications/io.github.pixtolero.WtBrLineups.desktop
+          sudo apt-get remove -y wt-br-lineups
+          test ! -e /usr/bin/wt-br-lineups
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-deb
+          path: dist/*.deb
+          retention-days: 7
+
+  rpm:
+    name: Fedora (.rpm)
+    needs: source
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - run: dnf install -y rpm-build rpmlint desktop-file-utils libappstream-glib make
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: /root/rpmbuild/SOURCES
+      - name: Build
+        env:
+          UPSTREAM: ${{ needs.source.outputs.version }}
+        run: |
+          PKGVER="${UPSTREAM//-/\~}"                       # 1.1.0-rc1 -> 1.1.0~rc1
+          rpmbuild -ba packaging/rpm/wt-br-lineups.spec \
+            --define "pkgver $PKGVER" --define "upstream $UPSTREAM"
+          mkdir dist && cp /root/rpmbuild/RPMS/noarch/*.rpm dist/
+      - name: rpmlint (informational)
+        run: rpmlint dist/*.rpm || true
+      - name: Install and smoke test
+        run: |
+          dnf install -y dist/*.rpm
+          wt-br-lineups-cli --version
+          python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); print('GTK4 + libadwaita importable')"
+          rpm -ql wt-br-lineups
+          dnf remove -y wt-br-lineups
+          test ! -e /usr/bin/wt-br-lineups
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-rpm
+          path: dist/*.rpm
+          retention-days: 7
+
+  arch:
+    name: Arch Linux (.pkg.tar.zst)
+    needs: source
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm base-devel git desktop-file-utils appstream python-gobject gtk4 libadwaita hicolor-icon-theme
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: /tmp/src
+      - name: Build (makepkg refuses to run as root)
+        env:
+          UPSTREAM: ${{ needs.source.outputs.version }}
+        run: |
+          useradd -m builder
+          install -d -o builder /home/builder/build
+          sed "s/^_ver=.*/_ver=$UPSTREAM/" packaging/arch/PKGBUILD > /home/builder/build/PKGBUILD
+          cp "/tmp/src/wt-br-lineups-$UPSTREAM.tar.gz" /home/builder/build/     # makepkg reuses a source file that is already there
+          chown -R builder /home/builder/build
+          su builder -c 'cd ~/build && makepkg -f --noconfirm'
+          mkdir dist && cp /home/builder/build/*.pkg.tar.zst dist/
+      - name: Install and smoke test
+        run: |
+          pacman -U --noconfirm dist/*.pkg.tar.zst
+          wt-br-lineups-cli --version
+          python -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); print('GTK4 + libadwaita importable')"
+          pacman -Ql wt-br-lineups
+          pacman -R --noconfirm wt-br-lineups
+          test ! -e /usr/bin/wt-br-lineups
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-arch
+          path: dist/*.pkg.tar.zst
+          retention-days: 7
+
+  nix:
+    name: NixOS (flake)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+      - run: nix flake check -L
+      - run: nix build -L
+      - name: Smoke test
+        run: |
+          ./result/bin/wt-br-lineups-cli --version
+          test -x ./result/bin/wt-br-lineups
+          test -f ./result/share/applications/io.github.pixtolero.WtBrLineups.desktop

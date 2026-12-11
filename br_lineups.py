@@ -96,7 +96,8 @@ Adjacent top BRs share vehicles by design (overlapping 0.4 windows).
 
 Name overrides (names_override.json):
     Looked up in this order: --names FILE, $WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json,
-    then names_override.json next to this script. Format:
+    /etc/wt-br-lineups/names_override.json (system-wide, for administrators), then names_override.json
+    next to this script (the default file shipped with the app). Format:
         {
           "ids":    {"usa_m3_lee": "M3 Lee"},       # whole vehicle: API identifier -> display name
           "tokens": {"ram": "Ram", "leo": "Leo"}    # one word, wherever it appears
@@ -203,6 +204,9 @@ log = lambda msg: print(msg, file=sys.stderr)
 #  Update check                                                                #
 # --------------------------------------------------------------------------- #
 RELEASES_API = "https://api.github.com/repos/pixtolero/wt-br-lineups/releases/latest"
+# Set by the launcher of distribution packages (deb, rpm, Arch, Nix): updates come from the package
+# manager, so the GUI hides its "check for updates" button.
+PACKAGED = os.environ.get("WT_LINEUPS_PACKAGED", "") not in ("", "0")
 
 
 def version_key(v):
@@ -339,6 +343,7 @@ def _names_candidates(explicit):
     if env:
         cands.append(Path(env))
     cands.append(Path.home() / ".config" / "wt_lineups" / "names_override.json")
+    cands.append(Path("/etc/wt-br-lineups/names_override.json"))
     cands.append(Path(__file__).resolve().with_name("names_override.json"))
     return cands
 
@@ -1122,7 +1127,8 @@ def main():
                          "of its class is in the BR window (default: fill it with the best unused vehicle of the mode)")
     ap.add_argument("--names", metavar="FILE", default=None,
                     help="display-name overrides (JSON with 'ids' and/or 'tokens'); default: "
-                         "$WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json, then next to the script")
+                         "$WT_LINEUPS_NAMES, ~/.config/wt_lineups/names_override.json, "
+                         "/etc/wt-br-lineups/names_override.json, then next to the script")
     ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
     ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
                     help="no arg: diagnostics (countries/types/junk). With arg: dump matching vehicles")

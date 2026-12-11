@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 - `names_override.json` (`ids` and `tokens`) for display-name exceptions; `--names FILE`, `$WT_LINEUPS_NAMES`, `~/.config/wt_lineups/names_override.json`. Shipped and installed with the app.
 - `--strict-slots`: leave a slot empty (`—` in the PDF and markdown, `missing_slots` in the JSON) when no vehicle of its class is in the BR window. Default behaviour is unchanged: the slot takes the best unused vehicle of the mode.
 - Vehicles carry `display_id` and `junk_reason`; JSON output has `display_id` and `missing_slots`.
+- System-wide install: `Makefile` (`make install [PREFIX=/usr] [DESTDIR=...]`, `make uninstall`, `make check`) following the FHS / XDG layout, AppStream metadata (`packaging/io.github.pixtolero.WtBrLineups.metainfo.xml.in`) and a `wt-br-lineups-cli` launcher.
+- Distribution packages: Debian (`packaging/debian`, `packaging/build-deb.sh`), RPM (`packaging/rpm/wt-br-lineups.spec`), Arch (`packaging/arch/PKGBUILD`) and Nix (`flake.nix`, `packaging/nix`).
+- `.github/workflows/packages.yml`: builds and smoke-tests every package format; the Release workflow attaches the packages and `SHA256SUMS-packages` to the release.
+- `/etc/wt-br-lineups/names_override.json` is read for system-wide name overrides.
+- Packaged installs (launcher sets `WT_LINEUPS_PACKAGED=1`) hide the GUI "Check for updates" button: the package manager handles updates.
 
 ### Changed
 - When a slot is filled by a vehicle of another class, or a lineup has fewer vehicles than slots, one summary line on stderr says how many lineups are concerned and for which slots.
