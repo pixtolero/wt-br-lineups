@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+### Added
+- Flatpak packaging: flatpak-builder manifest (`packaging/flatpak/io.github.pixtolero.WtBrLineups.yml`, GNOME 50 runtime) reusing the `make install` base; the Release workflow attaches a single-file `.flatpak` bundle to each release, checksummed in `SHA256SUMS-packages`.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added

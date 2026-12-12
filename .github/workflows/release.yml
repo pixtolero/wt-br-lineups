@@ -35,7 +35,7 @@ jobs:
         run: python scripts/release.py check --tag "$TAG"
       - name: Tag must contain the packaging support
         run: |
-          for f in Makefile packaging/build-deb.sh flake.nix; do
+          for f in Makefile packaging/build-deb.sh flake.nix packaging/flatpak/io.github.pixtolero.WtBrLineups.yml; do
             git cat-file -e "$TAG:$f" 2>/dev/null || {
               echo "::error::Tag $TAG predates the packaging support: '$f' is not in its tree."
               echo "Cut a new release that includes the packaging work instead of re-releasing $TAG."
@@ -74,7 +74,7 @@ jobs:
           fi
 
   packages:
-    # Builds and smoke-tests deb, rpm, Arch and Nix packages for the tag that was just released.
+    # Builds and smoke-tests deb, rpm, Arch, Nix and Flatpak packages for the tag that was just released.
     needs: release
     uses: ./.github/workflows/packages.yml
     with:
