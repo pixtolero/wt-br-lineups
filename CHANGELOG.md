@@ -8,7 +8,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 ## [1.1.0] - 2026-12-12
 
 ### Added
-### Added
 - System-wide install: `Makefile` (`make install [PREFIX=/usr] [DESTDIR=...]`, `make uninstall`, `make check`) following the FHS / XDG layout, AppStream metadata (`packaging/io.github.pixtolero.WtBrLineups.metainfo.xml.in`) and a `wt-br-lineups-cli` launcher.
 - Distribution packages: Debian (`packaging/debian`, `packaging/build-deb.sh`), RPM (`packaging/rpm/wt-br-lineups.spec`), Arch (`packaging/arch/PKGBUILD`) and Nix (`flake.nix`, `packaging/nix`).
 - `.github/workflows/packages.yml`: builds and smoke-tests every package format; the Release workflow attaches the packages and `SHA256SUMS-packages` to the release.
