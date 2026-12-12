@@ -46,6 +46,7 @@ Pick the way that fits your system. Packages install system-wide (`/usr`) and ar
 | Fedora, RHEL-family | [`.rpm` package](#fedora-rpm) | yes |
 | Arch, Manjaro, CachyOS, EndeavourOS | [pacman package](#arch-linux-pacman) | yes |
 | NixOS, Nix on any distro | [flake](#nixos--nix) | no (Nix) |
+| Any distro, sandboxed install | [Flatpak](#flatpak) | no |
 | Anything else, or no root | [per-user install script](#per-user-install-no-root) | no |
 
 > Packages are attached to each [release](https://github.com/pixtolero/wt-br-lineups/releases) by the **Release** workflow, starting with the first release made after packaging was added. Until then, use the per-user script, or build the package yourself ([Building packages](#building-packages-from-source)).
@@ -109,6 +110,16 @@ On NixOS, add it to your flake-based configuration:
 
 Without flakes: `nix-build packaging/nix` in a clone, or `pkgs.callPackage ./packaging/nix/package.nix { }`.
 
+### Flatpak
+
+A [flatpak-builder manifest](packaging/flatpak/io.github.pixtolero.WtBrLineups.yml) builds the app on the GNOME runtime, sandboxed. Install it with flatpak-builder (the Release workflow also attaches a single-file `.flatpak` bundle to each release):
+
+```bash
+flatpak install --user org.gnome.Platform//49 org.gnome.Sdk//49
+flatpak-builder --user --install --force-clean flatpak-build packaging/flatpak/io.github.pixtolero.WtBrLineups.yml
+flatpak run io.github.pixtolero.WtBrLineups
+```
+
 ### What the packages install
 
 | What | Where |
@@ -120,6 +131,8 @@ Without flakes: `nix-build packaging/nix` in a clone, or `pkgs.callPackage ./pac
 | Icons | `/usr/share/icons/hicolor/` |
 | AppStream metadata (software centers) | `/usr/share/metainfo/io.github.pixtolero.WtBrLineups.metainfo.xml` |
 | Licence | `/usr/share/licenses/wt-br-lineups/` (Debian: `/usr/share/doc/wt-br-lineups/copyright`; Fedora: `/usr/share/licenses/wt-br-lineups/`) |
+
+The Flatpak build installs the same files under `/app` inside its sandbox instead of `/usr`.
 
 Your cache and settings stay per user (`~/.cache/wt_lineups`, `~/.config/wt_lineups`). The *Check for updates* button is hidden in packaged installs: update with your package manager.
 
@@ -175,6 +188,8 @@ packaging/build-deb.sh dist                    # .deb   (needs dpkg-dev, debhelp
 rpmbuild -ba packaging/rpm/wt-br-lineups.spec  # .rpm   (needs the release tarball in ~/rpmbuild/SOURCES)
 cd packaging/arch && makepkg -si               # Arch   (PKGBUILD downloads the tagged release tarball)
 nix build                                      # Nix    (flake)
+flatpak-builder --user --install --force-clean flatpak-build \
+  packaging/flatpak/io.github.pixtolero.WtBrLineups.yml   # Flatpak (needs flatpak-builder)
 ```
 
 `make check` validates the desktop file and the AppStream metadata (`desktop-file-utils` and `appstream` needed). `make install` accepts `PREFIX`, `DESTDIR`, `PYTHON` and `LICENSEDIR` (empty = do not install the licence file).
@@ -186,6 +201,7 @@ nix build                                      # Nix    (flake)
 | `.deb` | `sudo apt remove wt-br-lineups` |
 | `.rpm` | `sudo dnf remove wt-br-lineups` |
 | pacman package | `sudo pacman -R wt-br-lineups` |
+| Flatpak | `flatpak uninstall io.github.pixtolero.WtBrLineups` |
 | Nix | `nix profile remove wt-br-lineups` |
 | `sudo make install` | `sudo make uninstall` (from the same clone) |
 | `./install.sh` | `./install.sh --uninstall` (keeps cache and settings) or `./install.sh --purge` (removes them too) |

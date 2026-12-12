@@ -1,6 +1,6 @@
 name: Packages
 
-# Builds the distribution packages (deb, rpm, Arch, Nix) and checks that each one installs and starts.
+# Builds the distribution packages (deb, rpm, Arch, Nix, Flatpak) and checks that each one installs and starts.
 #  - pull requests touching the packaging: build + test only
 #  - release.yml calls this workflow after publishing a release and attaches the artifacts to it
 on:
@@ -160,6 +160,28 @@ jobs:
         with:
           name: pkg-arch
           path: dist/*.pkg.tar.zst
+          retention-days: 7
+
+  flatpak:
+    name: Flatpak
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-49
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Build
+        uses: flathub-infra/flatpak-github-action/flatpak-builder@v6
+        with:
+          bundle: io.github.pixtolero.WtBrLineups.flatpak
+          manifest-path: packaging/flatpak/io.github.pixtolero.WtBrLineups.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-flatpak
+          path: io.github.pixtolero.WtBrLineups.flatpak
           retention-days: 7
 
   nix:

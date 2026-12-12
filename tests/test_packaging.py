@@ -101,8 +101,27 @@ class PackagingFilesTests(unittest.TestCase):
     def test_all_package_definitions_exist(self):
         for rel in ("packaging/debian/control", "packaging/debian/rules", "packaging/debian/copyright",
                     "packaging/rpm/wt-br-lineups.spec", "packaging/arch/PKGBUILD",
-                    "packaging/nix/package.nix", "flake.nix", ".github/workflows/packages.yml"):
+                    "packaging/nix/package.nix", "packaging/flatpak/io.github.pixtolero.WtBrLineups.yml",
+                    "flake.nix", ".github/workflows/packages.yml"):
             self.assertTrue((ROOT / rel).is_file(), rel)
+
+    def test_flatpak_manifest(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML not installed")
+        path = ROOT / "packaging/flatpak/io.github.pixtolero.WtBrLineups.yml"
+        data = yaml.safe_load(path.read_text())
+        self.assertEqual(data["id"], APP_ID)
+        self.assertEqual(data["runtime"], "org.gnome.Platform")
+        self.assertEqual(data["command"], "wt-br-lineups")
+        self.assertIn("--share=network", data["finish-args"])
+        module = data["modules"][0]
+        self.assertEqual(module["buildsystem"], "make")
+        self.assertIn("PREFIX=/app", module["make-install-args"])
+        source = module["sources"][0]
+        self.assertEqual(source["type"], "dir")
+        self.assertTrue((path.parent / source["path"] / "Makefile").is_file())
 
     def test_debian_rules_use_tabs(self):
         rules = (ROOT / "packaging/debian/rules").read_text().splitlines()
