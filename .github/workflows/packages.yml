@@ -97,15 +97,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: source
-          path: /root/rpmbuild/SOURCES
+          path: rpmbuild/SOURCES            # not $HOME: it is /github/home in a container job
       - name: Build
         env:
           UPSTREAM: ${{ needs.source.outputs.version }}
         run: |
           PKGVER="${UPSTREAM//-/\~}"                       # 1.1.0-rc1 -> 1.1.0~rc1
           rpmbuild -ba packaging/rpm/wt-br-lineups.spec \
+            --define "_topdir $PWD/rpmbuild" \
             --define "pkgver $PKGVER" --define "upstream $UPSTREAM"
-          mkdir dist && cp /root/rpmbuild/RPMS/noarch/*.rpm dist/
+          mkdir dist && cp rpmbuild/RPMS/noarch/*.rpm dist/
       - name: rpmlint (informational)
         run: rpmlint dist/*.rpm || true
       - name: Install and smoke test
