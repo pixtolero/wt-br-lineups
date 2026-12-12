@@ -1,0 +1,23 @@
+# flatpak-builder manifest: flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/io.github.pixtolero.WtBrLineups.yml
+# The single module reuses the Makefile, like the deb, rpm, Arch and Nix packages.
+id: io.github.pixtolero.WtBrLineups
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: wt-br-lineups
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+
+modules:
+  - name: wt-br-lineups
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app
+    sources:
+      - type: dir
+        path: ../..
