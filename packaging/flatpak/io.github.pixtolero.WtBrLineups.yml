@@ -2,7 +2,7 @@
 # The single module reuses the Makefile, like the deb, rpm, Arch and Nix packages.
 id: io.github.pixtolero.WtBrLineups
 runtime: org.gnome.Platform
-runtime-version: "49"
+runtime-version: "50"
 sdk: org.gnome.Sdk
 command: wt-br-lineups
 
@@ -15,11 +15,9 @@ finish-args:
 
 modules:
   - name: wt-br-lineups
-    buildsystem: make
-    make-args:
-      - PREFIX=/app
-    make-install-args:
-      - PREFIX=/app
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app
     sources:
       - type: dir
         path: ../..

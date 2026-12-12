@@ -117,8 +117,8 @@ class PackagingFilesTests(unittest.TestCase):
         self.assertEqual(data["command"], "wt-br-lineups")
         self.assertIn("--share=network", data["finish-args"])
         module = data["modules"][0]
-        self.assertEqual(module["buildsystem"], "make")
-        self.assertIn("PREFIX=/app", module["make-install-args"])
+        self.assertEqual(module["buildsystem"], "simple")
+        self.assertIn("make install PREFIX=/app", module["build-commands"])
         source = module["sources"][0]
         self.assertEqual(source["type"], "dir")
         self.assertTrue((path.parent / source["path"] / "Makefile").is_file())

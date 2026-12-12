@@ -115,7 +115,7 @@ Without flakes: `nix-build packaging/nix` in a clone, or `pkgs.callPackage ./pac
 A [flatpak-builder manifest](packaging/flatpak/io.github.pixtolero.WtBrLineups.yml) builds the app on the GNOME runtime, sandboxed. Install it with flatpak-builder (the Release workflow also attaches a single-file `.flatpak` bundle to each release):
 
 ```bash
-flatpak install --user org.gnome.Platform//49 org.gnome.Sdk//49
+flatpak install --user org.gnome.Platform//50 org.gnome.Sdk//50
 flatpak-builder --user --install --force-clean flatpak-build packaging/flatpak/io.github.pixtolero.WtBrLineups.yml
 flatpak run io.github.pixtolero.WtBrLineups
 ```
