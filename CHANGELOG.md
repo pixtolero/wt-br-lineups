@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
 ### Added
 - Flatpak packaging: flatpak-builder manifest (`packaging/flatpak/io.github.pixtolero.WtBrLineups.yml`, GNOME 50 runtime) reusing the `make install` base; the Release workflow attaches a single-file `.flatpak` bundle to each release, checksummed in `SHA256SUMS-packages`.
 
@@ -33,6 +35,7 @@ First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.p
 ### Changed
 - New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
 
-[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/pixtolero/wt-br-lineups/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pixtolero/wt-br-lineups/releases/tag/v1.0.0
