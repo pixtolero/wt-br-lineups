@@ -184,6 +184,9 @@ log = lambda msg: print(msg, file=sys.stderr)
 #  Update check                                                                #
 # --------------------------------------------------------------------------- #
 RELEASES_API = "https://api.github.com/repos/pixtolero/wt-br-lineups/releases/latest"
+# Set by the launcher of distribution packages (deb, rpm, Arch, Nix): updates come from the package
+# manager, so the GUI hides its "check for updates" button.
+PACKAGED = os.environ.get("WT_LINEUPS_PACKAGED", "") not in ("", "0")
 
 
 def version_key(v):

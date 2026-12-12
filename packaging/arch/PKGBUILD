@@ -1,0 +1,26 @@
+# Maintainer: Pixtolero <noreply@github.com>
+# CI replaces _ver with the version being released; sha256sums stay SKIP because CI builds from the
+# tarball it has just created. For the AUR, replace SKIP with the checksum of the release tarball.
+_ver=1.0.0
+pkgname=wt-br-lineups
+pkgver=${_ver//-/_}
+pkgrel=1
+pkgdesc="War Thunder lineups from live Battle Ratings (GTK4 application and CLI)"
+arch=('any')
+url="https://github.com/pixtolero/wt-br-lineups"
+license=('MIT')
+depends=('python' 'python-gobject' 'gtk4' 'libadwaita' 'hicolor-icon-theme')
+makedepends=('make')
+checkdepends=('desktop-file-utils' 'appstream')
+source=("$pkgname-$_ver.tar.gz::$url/archive/refs/tags/v$_ver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$_ver"
+  make check
+}
+
+package() {
+  cd "$pkgname-$_ver"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+}

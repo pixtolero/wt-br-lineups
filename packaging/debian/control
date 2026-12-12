@@ -1,0 +1,19 @@
+Source: wt-br-lineups
+Section: games
+Priority: optional
+Maintainer: Pixtolero <noreply@github.com>
+Build-Depends: debhelper-compat (= 13), make
+Standards-Version: 4.6.2
+Homepage: https://github.com/pixtolero/wt-br-lineups
+Rules-Requires-Root: no
+
+Package: wt-br-lineups
+Architecture: all
+Depends: ${misc:Depends}, python3, python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1
+Description: War Thunder lineups from live Battle Ratings
+ WT BR Lineups builds lineups for several War Thunder game modes from Battle
+ Ratings that are datamined after every game update. A GTK4 / libadwaita
+ application (wt-br-lineups) and a command-line tool (wt-br-lineups-cli,
+ PDF / Markdown / JSON export) are included.
+ .
+ Unofficial tool, not affiliated with Gaijin Entertainment.
