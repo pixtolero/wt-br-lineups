@@ -1,5 +1,5 @@
 Source: wt-br-lineups
-Section: games
+Section: utils
 Priority: optional
 Maintainer: Pixtolero <noreply@github.com>
 Build-Depends: debhelper-compat (= 13), make
