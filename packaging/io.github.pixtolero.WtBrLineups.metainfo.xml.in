@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Template: `make install` fills in @VERSION@ and @DATE@ from br_lineups.py and CHANGELOG.md. -->
+<component type="desktop-application">
+  <id>io.github.pixtolero.WtBrLineups</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>WT BR Lineups</name>
+  <summary>Generate War Thunder lineups from live Battle Ratings</summary>
+  <description>
+    <p>
+      WT BR Lineups builds lineups for several War Thunder game modes from Battle Ratings that are
+      datamined after every game update. Pick a nation and a BR window, and the application composes a
+      lineup for every top BR from the vehicles of that window.
+    </p>
+    <p>
+      A command-line tool, wt-br-lineups-cli, is installed alongside the graphical application and can
+      export the lineups as PDF, Markdown or JSON.
+    </p>
+    <p>This is an unofficial tool and is not affiliated with Gaijin Entertainment.</p>
+  </description>
+  <launchable type="desktop-id">io.github.pixtolero.WtBrLineups.desktop</launchable>
+  <url type="homepage">https://github.com/pixtolero/wt-br-lineups</url>
+  <url type="bugtracker">https://github.com/pixtolero/wt-br-lineups/issues</url>
+  <developer id="io.github.pixtolero">
+    <name>Pixtolero</name>
+  </developer>
+  <provides>
+    <binary>wt-br-lineups</binary>
+    <binary>wt-br-lineups-cli</binary>
+  </provides>
+  <categories>
+    <category>Game</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

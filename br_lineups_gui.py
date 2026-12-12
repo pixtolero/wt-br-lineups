@@ -989,7 +989,8 @@ class MainWindow(Adw.ApplicationWindow):
         page.add(grp_about)
         ver_row = Adw.ActionRow(title=f"{self.t('p_version')} {br.__version__}")
         upd_btn = Gtk.Button(label=self.t("p_check_update"), valign=Gtk.Align.CENTER)
-        ver_row.add_suffix(upd_btn)
+        if not br.PACKAGED:                       # distribution packages are updated by the package manager
+            ver_row.add_suffix(upd_btn)
         grp_about.add(ver_row)
         release_url = {}
 

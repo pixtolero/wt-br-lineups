@@ -38,9 +38,96 @@ Data comes from the [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThu
 
 ## Installation
 
-### 1. Dependencies (GUI only)
+Pick the way that fits your system. Packages install system-wide (`/usr`) and are updated by your package manager; the per-user script needs no root.
 
-System packages only — no pip:
+| Your system | Recommended | Needs root |
+|---|---|---|
+| Debian, Ubuntu, Mint, Pop!_OS… | [`.deb` package](#debian--ubuntu-deb) | yes |
+| Fedora, RHEL-family | [`.rpm` package](#fedora-rpm) | yes |
+| Arch, Manjaro, CachyOS, EndeavourOS | [pacman package](#arch-linux-pacman) | yes |
+| NixOS, Nix on any distro | [flake](#nixos--nix) | no (Nix) |
+| Anything else, or no root | [per-user install script](#per-user-install-no-root) | no |
+
+> Packages are attached to each [release](https://github.com/pixtolero/wt-br-lineups/releases) by the **Release** workflow, starting with the first release made after packaging was added. Until then, use the per-user script, or build the package yourself ([Building packages](#building-packages-from-source)).
+
+Each release also has `SHA256SUMS-packages`; check a download with `sha256sum -c --ignore-missing SHA256SUMS-packages`.
+
+### Debian / Ubuntu (.deb)
+
+```bash
+# Download wt-br-lineups_X.Y.Z_all.deb from the Releases page, then:
+sudo apt install ./wt-br-lineups_X.Y.Z_all.deb
+```
+
+`apt` pulls the dependencies for you (`python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`). The distribution must provide GTK 4 and libadwaita 1 (`gir1.2-gtk-4.0`, `gir1.2-adw-1`).
+
+### Fedora (.rpm)
+
+```bash
+sudo dnf install ./wt-br-lineups-X.Y.Z-1.fcNN.noarch.rpm
+```
+
+Dependencies (`python3-gobject`, `gtk4`, `libadwaita`) are installed automatically.
+
+### Arch Linux (pacman)
+
+```bash
+sudo pacman -U wt-br-lineups-X.Y.Z-1-any.pkg.tar.zst
+```
+
+Dependencies (`python-gobject`, `gtk4`, `libadwaita`) come from the official repositories. The package definition is in [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD); it is not on the AUR yet.
+
+### NixOS / Nix
+
+With flakes enabled:
+
+```bash
+nix run github:pixtolero/wt-br-lineups           # run the GUI without installing
+nix run github:pixtolero/wt-br-lineups#cli -- --version
+nix profile install github:pixtolero/wt-br-lineups
+```
+
+On NixOS, add it to your flake-based configuration:
+
+```nix
+{
+  inputs.wt-br-lineups.url = "github:pixtolero/wt-br-lineups";
+  # ...
+  outputs = { nixpkgs, wt-br-lineups, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ({ pkgs, ... }: {
+          nixpkgs.overlays = [ wt-br-lineups.overlays.default ];
+          environment.systemPackages = [ pkgs.wt-br-lineups ];
+        })
+      ];
+    };
+  };
+}
+```
+
+Without flakes: `nix-build packaging/nix` in a clone, or `pkgs.callPackage ./packaging/nix/package.nix { }`.
+
+### What the packages install
+
+| What | Where |
+|---|---|
+| GUI launcher | `/usr/bin/wt-br-lineups` |
+| Command-line tool | `/usr/bin/wt-br-lineups-cli` |
+| Python scripts | `/usr/share/wt-br-lineups/` |
+| Menu entry | `/usr/share/applications/io.github.pixtolero.WtBrLineups.desktop` |
+| Icons | `/usr/share/icons/hicolor/` |
+| AppStream metadata (software centers) | `/usr/share/metainfo/io.github.pixtolero.WtBrLineups.metainfo.xml` |
+| Licence | `/usr/share/licenses/wt-br-lineups/` (Debian: `/usr/share/doc/wt-br-lineups/copyright`; Fedora: `/usr/share/licenses/wt-br-lineups/`) |
+
+Your cache and settings stay per user (`~/.cache/wt_lineups`, `~/.config/wt_lineups`). The *Check for updates* button is hidden in packaged installs: update with your package manager.
+
+Emojis (flags, tags) need an emoji font, e.g. `noto-fonts-emoji` / `fonts-noto-color-emoji`. The CLI needs nothing beyond Python 3.
+
+### Per-user install (no root)
+
+For distributions without a package, or if you cannot use sudo. First install the dependencies (system packages only — no pip):
 
 ```bash
 # Fedora
@@ -53,9 +140,7 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
 sudo pacman -S python-gobject gtk4 libadwaita
 ```
 
-Emojis (flags, tags) need an emoji font, e.g. `noto-fonts-emoji`. The CLI needs nothing: `br_lineups.py` is pure Python 3 stdlib.
-
-### 2. Install the app (recommended)
+Then:
 
 ```bash
 git clone https://github.com/pixtolero/wt-br-lineups.git
@@ -81,16 +166,33 @@ To **update**, `git pull` and run `./install.sh` again.
 
 Keep both scripts in the same folder (`br_lineups_gui.py` imports `br_lineups.py`) and run `python3 br_lineups_gui.py`.
 
-## Uninstall
+### Building packages from source
 
 ```bash
-./install.sh --uninstall   # removes the app, keeps your cache and settings
-./install.sh --purge       # removes the app AND the cache and settings
+make install PREFIX=/usr DESTDIR=/tmp/root     # the common base of every package (FHS layout, see "What the packages install")
+sudo make install                              # system-wide install straight from a clone; `sudo make uninstall` removes it
+packaging/build-deb.sh dist                    # .deb   (needs dpkg-dev, debhelper)
+rpmbuild -ba packaging/rpm/wt-br-lineups.spec  # .rpm   (needs the release tarball in ~/rpmbuild/SOURCES)
+cd packaging/arch && makepkg -si               # Arch   (PKGBUILD downloads the tagged release tarball)
+nix build                                      # Nix    (flake)
 ```
 
-`--uninstall` deletes the scripts, launcher, menu entry and icons listed above. Your vehicle/image cache (`~/.cache/wt_lineups`) and settings (`~/.config/wt_lineups`) are kept, so a later reinstall starts instantly. `--purge` deletes those two folders as well.
+`make check` validates the desktop file and the AppStream metadata (`desktop-file-utils` and `appstream` needed). `make install` accepts `PREFIX`, `DESTDIR`, `PYTHON` and `LICENSEDIR` (empty = do not install the licence file).
 
-If you already deleted the cloned repository, remove the files by hand:
+## Uninstall
+
+| Installed with | Remove with |
+|---|---|
+| `.deb` | `sudo apt remove wt-br-lineups` |
+| `.rpm` | `sudo dnf remove wt-br-lineups` |
+| pacman package | `sudo pacman -R wt-br-lineups` |
+| Nix | `nix profile remove wt-br-lineups` |
+| `sudo make install` | `sudo make uninstall` (from the same clone) |
+| `./install.sh` | `./install.sh --uninstall` (keeps cache and settings) or `./install.sh --purge` (removes them too) |
+
+Packages never touch your cache (`~/.cache/wt_lineups`) and settings (`~/.config/wt_lineups`); delete those folders yourself if you want a clean slate.
+
+For a per-user install whose clone you already deleted, remove the files by hand:
 
 ```bash
 rm -rf ~/.local/share/wt-br-lineups ~/.local/bin/wt-br-lineups
@@ -180,7 +282,7 @@ GUI preferences live in `~/.config/wt_lineups/gui.json` (language, BR gap, slots
 
 The project follows [Semantic Versioning](https://semver.org/); the version lives in `__version__` in `br_lineups.py` and changes are listed in [CHANGELOG.md](CHANGELOG.md). Check yours with `python3 br_lineups.py --version`, and look for a newer release with `python3 br_lineups.py --check-update` (or the *Check for updates* button in the GUI preferences). The check only runs when you ask for it and contacts `api.github.com`.
 
-Each release on the [Releases page](https://github.com/pixtolero/wt-br-lineups/releases) provides a `.tar.gz`, a `.zip` and a `SHA256SUMS` file. To install from one:
+Each release on the [Releases page](https://github.com/pixtolero/wt-br-lineups/releases) provides a `.tar.gz`, a `.zip` and a `SHA256SUMS` file, plus the `.deb`, `.rpm` and Arch packages with `SHA256SUMS-packages` (see [Installation](#installation)). To install from one:
 
 ```bash
 tar xzf wt-br-lineups-X.Y.Z.tar.gz && cd wt-br-lineups-X.Y.Z && ./install.sh
@@ -193,6 +295,8 @@ tar xzf wt-br-lineups-X.Y.Z.tar.gz && cd wt-br-lineups-X.Y.Z && ./install.sh
 3. Publish: `git push origin main vX.Y.Z`. The **Release** workflow checks version/changelog/tag consistency, runs the tests, builds the archives and creates the GitHub release with the changelog section as notes.
 
 The **CI** workflow runs syntax checks, unit tests (`python3 -m unittest discover -s tests`) and the changelog check on every push and pull request.
+
+After the release is published, the **Packages** workflow (`.github/workflows/packages.yml`, called by *Release*) builds the `.deb`, `.rpm` and Arch packages in their native environments (Debian/Ubuntu runner, Fedora and Arch containers), runs lintian, installs each package and starts the CLI, builds the Nix flake, and attaches the packages to the release. It also runs on pull requests that touch the packaging. Version and date for all formats come from `__version__` and the dated `CHANGELOG.md` heading, so `release.py prepare` needs no extra step. The maintainer address in `packaging/debian/control`, `packaging/rpm/wt-br-lineups.spec` and `packaging/arch/PKGBUILD` is a placeholder (`noreply@github.com`): replace it before publishing to the AUR or a distribution.
 
 ## License
 

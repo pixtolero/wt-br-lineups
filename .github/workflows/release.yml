@@ -63,3 +63,28 @@ jobs:
               --notes-file "$RUNNER_TEMP/notes.md" \
               --verify-tag $PRE
           fi
+
+  packages:
+    # Builds and smoke-tests deb, rpm, Arch and Nix packages for the tag that was just released.
+    needs: release
+    uses: ./.github/workflows/packages.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
+  attach-packages:
+    needs: packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pkg-*
+          path: dist
+          merge-multiple: true
+      - name: Attach packages to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          ls -l
+          sha256sum * > SHA256SUMS-packages
+          gh release upload "$TAG" * --clobber --repo "$GITHUB_REPOSITORY"

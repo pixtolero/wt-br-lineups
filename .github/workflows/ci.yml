@@ -21,6 +21,8 @@ jobs:
         run: |
           python -m py_compile br_lineups.py br_lineups_gui.py scripts/release.py
           bash -n install.sh
+          bash -n packaging/build-deb.sh
+          make -n install DESTDIR=/tmp/pkgroot > /dev/null
       - name: Unit tests
         run: python -m unittest discover -s tests -v
       - name: Version / changelog consistency
