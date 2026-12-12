@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
 ### Added
 - System-wide install: `Makefile` (`make install [PREFIX=/usr] [DESTDIR=...]`, `make uninstall`, `make check`) following the FHS / XDG layout, AppStream metadata (`packaging/io.github.pixtolero.WtBrLineups.metainfo.xml.in`) and a `wt-br-lineups-cli` launcher.
 - Distribution packages: Debian (`packaging/debian`, `packaging/build-deb.sh`), RPM (`packaging/rpm/wt-br-lineups.spec`), Arch (`packaging/arch/PKGBUILD`) and Nix (`flake.nix`, `packaging/nix`).
@@ -28,5 +31,6 @@ First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.p
 ### Changed
 - New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
 
-[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/pixtolero/wt-br-lineups/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pixtolero/wt-br-lineups/releases/tag/v1.0.0

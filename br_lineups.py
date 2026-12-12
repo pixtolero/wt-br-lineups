@@ -102,7 +102,7 @@ from pathlib import Path
 
 # Single source of truth for the project version (semantic versioning, see CHANGELOG.md).
 # scripts/release.py bumps this line; the release workflow checks it against the git tag.
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 API_BASE = "https://wtvehiclesapi.duckdns.org"
 CACHE_DIR = Path(os.environ.get("WT_LINEUPS_CACHE", Path.home() / ".cache" / "wt_lineups"))
