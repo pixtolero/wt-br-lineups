@@ -33,6 +33,15 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main
       - name: Check version, changelog and tag
         run: python scripts/release.py check --tag "$TAG"
+      - name: Tag must contain the packaging support
+        run: |
+          for f in Makefile packaging/build-deb.sh flake.nix; do
+            git cat-file -e "$TAG:$f" 2>/dev/null || {
+              echo "::error::Tag $TAG predates the packaging support: '$f' is not in its tree."
+              echo "Cut a new release that includes the packaging work instead of re-releasing $TAG."
+              exit 1
+            }
+          done
       - name: Unit tests
         run: python -m unittest discover -s tests -v
       - name: Build assets
