@@ -166,18 +166,19 @@ jobs:
     name: Flatpak
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-49
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
       options: --privileged
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
       - name: Build
-        uses: flathub-infra/flatpak-github-action/flatpak-builder@v6
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: io.github.pixtolero.WtBrLineups.flatpak
           manifest-path: packaging/flatpak/io.github.pixtolero.WtBrLineups.yml
           cache-key: flatpak-builder-${{ github.sha }}
+          upload-artifact: false
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-flatpak
