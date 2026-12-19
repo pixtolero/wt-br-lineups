@@ -733,7 +733,9 @@ class MainWindow(Adw.ApplicationWindow):
         note = Gtk.Label(label=self.t("mode_ground_note"), xalign=0, wrap=True,
                          selectable=True, css_classes=["dim-label"])
         note.set_margin_top(12)
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, children=[lb, note])
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        content.append(lb)
+        content.append(note)
         return Adw.StatusPage(title=self.t("mode_title"),
                               child=Adw.Clamp(maximum_size=560, child=content))
 
