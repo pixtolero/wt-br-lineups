@@ -503,11 +503,10 @@ def generate_lineups(vehicles, args):
     out = []
     mode = getattr(args, "mode", "ground")
     main_classes = MODES[mode]["classes"]
-    # In Ground RB, aircraft are included by default: their allowed BR can be
-    # up to --air-br-allowance above the ground lineup BR. Keep --cas for backward
-    # compatibility with older commands; it is no longer required in ground mode.
-    air_ok = set(CAS_CLASSES) if mode == "ground" else set()
-    if args.cas and mode == "naval":             # legacy opt-in for aircraft in Naval RB
+    # Aircraft in Ground RB are opt-in: when enabled, their BR may reach
+    # ground lineup BR + --air-br-allowance. Naval aircraft keep their own opt-in.
+    air_ok = set(CAS_CLASSES) if mode == "ground" and args.cas else set()
+    if args.cas and mode == "naval":
         air_ok |= CAS_CLASSES
     if args.heli and mode == "ground":           # helicopters remain opt-in
         air_ok |= HELI_CLASSES
@@ -542,9 +541,10 @@ def generate_lineups(vehicles, args):
             if len(ground_window) < args.min_vehicles:
                 continue
             if mode == "ground":
-                air_window = [v for v in grounds
-                              if v["class"] in CAS_CLASSES
-                              and v["br"] <= top + args.air_br_allowance + 1e-9]
+                air_window = ([v for v in grounds
+                               if v["class"] in CAS_CLASSES
+                               and v["br"] <= top + args.air_br_allowance + 1e-9]
+                              if args.cas else [])
                 window = ground_window + air_window
             else:
                 window = ground_window + [v for v in grounds if v["class"] in air_ok
