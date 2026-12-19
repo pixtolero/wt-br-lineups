@@ -75,7 +75,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = un palier, 1.0 = fenêtre de matchmaking",
         "p_slots": "Slots",
         "p_incl": "Inclure", "p_prem": "Premium, packs et événements",
-        "p_cas": "CAS (chasseurs, attaquants, bombardiers)", "p_heli": "Hélicoptères",
+        "p_cas": "Inclure les avions jusqu’à +1,0 BR", "p_cas_warning": "Attention : un avion au-dessus du BR terrestre augmente le BR maximal de la lineup et peut donc vous faire affronter des adversaires d’un BR supérieur.", "p_heli": "Hélicoptères",
         "p_ui": "Interface", "p_lang": "Langue",
         "t_refreshed": "Données actualisées", "t_slot": "Slot inconnu : {s}",
         "t_pdf_ok": "PDF enregistré : {n}", "t_pdf_ko": "Échec de l'export : {e}",
@@ -83,6 +83,7 @@ STRINGS = {
         "p_air": "Avions (chasseurs, attaquants, bombardiers)", "air_naval": "Avions",
         "mode_title": "Choisis un mode", "mode_ground": "RB terrestre mixte",
         "mode_ground_desc": "Chars, véhicules légers, DCA, avec CAS et hélicoptères en option",
+        "mode_ground_note": "L’ajout d’avions jusqu’à +1,0 BR est facultatif et se règle dans les Préférences. Le BR le plus élevé de toute la lineup, avions compris, détermine le matchmaking : des chars à 13,3 avec un avion à 14,3 seront donc considérés comme une lineup à 14,3.",
         "mode_naval": "RB naval mixte", "mode_naval_desc": "Bateaux, destroyers, croiseurs et cuirassés",
         "mode_inf": "Infanterie", "mode_inf_desc": "Pas encore disponible dans le jeu", "not_yet": "Pas encore",
         "not_yet_toast": "Le mode infanterie n'existe pas encore dans le jeu.",
@@ -100,7 +101,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = one BR step, 1.0 = matchmaking window",
         "p_slots": "Slots",
         "p_incl": "Include", "p_prem": "Premium, pack and event vehicles",
-        "p_cas": "CAS (fighters, attackers, bombers)", "p_heli": "Helicopters",
+        "p_cas": "Include aircraft up to +1.0 BR", "p_cas_warning": "Warning: an aircraft above your ground BR raises the lineup’s maximum BR and may put you in battles against higher-BR opponents.", "p_heli": "Helicopters",
         "p_ui": "Interface", "p_lang": "Language",
         "t_refreshed": "Data refreshed", "t_slot": "Unknown slot: {s}",
         "t_pdf_ok": "PDF saved: {n}", "t_pdf_ko": "Export failed: {e}",
@@ -108,6 +109,7 @@ STRINGS = {
         "p_air": "Aircraft (fighters, attackers, bombers)", "air_naval": "Aircraft",
         "mode_title": "Choose a mode", "mode_ground": "Mixed ground RB",
         "mode_ground_desc": "Tanks, light vehicles, SPAA, with optional CAS and helicopters",
+        "mode_ground_note": "Adding aircraft up to +1.0 BR is optional and can be enabled in Preferences. Matchmaking uses the highest BR in the entire lineup, including aircraft: 13.3 tanks with a 14.3 aircraft count as a 14.3 lineup.",
         "mode_naval": "Mixed naval RB", "mode_naval_desc": "Boats, destroyers, cruisers and battleships",
         "mode_inf": "Infantry", "mode_inf_desc": "Not in the game yet", "not_yet": "Not yet",
         "not_yet_toast": "Infantry mode isn't in the game yet.",
@@ -125,7 +127,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = eine BR-Stufe, 1.0 = Matchmaking-Fenster",
         "p_slots": "Slots",
         "p_incl": "Einbeziehen", "p_prem": "Premium-, Pack- und Event-Fahrzeuge",
-        "p_cas": "CAS (Jäger, Schlachtflugzeuge, Bomber)", "p_heli": "Hubschrauber",
+        "p_cas": "Flugzeuge bis zu +1,0 BR einbeziehen", "p_cas_warning": "Achtung: Ein Flugzeug über dem Boden-BR erhöht den maximalen BR der Zusammenstellung und kann zu Gefechten gegen Gegner mit höherem BR führen.", "p_heli": "Hubschrauber",
         "p_ui": "Oberfläche", "p_lang": "Sprache",
         "t_refreshed": "Daten aktualisiert", "t_slot": "Unbekannter Slot: {s}",
         "t_pdf_ok": "PDF gespeichert: {n}", "t_pdf_ko": "Export fehlgeschlagen: {e}",
@@ -133,6 +135,7 @@ STRINGS = {
         "p_air": "Flugzeuge (Jäger, Schlachtflugzeuge, Bomber)", "air_naval": "Flugzeuge",
         "mode_title": "Modus wählen", "mode_ground": "Gemischte Bodenschlacht (RB)",
         "mode_ground_desc": "Panzer, leichte Fahrzeuge, Flak, optional mit CAS und Hubschraubern",
+        "mode_ground_note": "Flugzeuge bis zu +1,0 BR hinzuzufügen ist optional und kann in den Einstellungen aktiviert werden. Für das Matchmaking zählt der höchste BR der gesamten Zusammenstellung, einschließlich Flugzeugen: Panzer mit 13,3 und ein Flugzeug mit 14,3 gelten als 14,3-Lineup.",
         "mode_naval": "Gemischte Seeschlacht (RB)", "mode_naval_desc": "Boote, Zerstörer, Kreuzer und Schlachtschiffe",
         "mode_inf": "Infanterie", "mode_inf_desc": "Noch nicht im Spiel", "not_yet": "Noch nicht",
         "not_yet_toast": "Der Infanterie-Modus ist noch nicht im Spiel.",
@@ -150,7 +153,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = un livello di BR, 1.0 = finestra di matchmaking",
         "p_slots": "Slot",
         "p_incl": "Includi", "p_prem": "Veicoli premium, pack ed evento",
-        "p_cas": "CAS (caccia, attaccanti, bombardieri)", "p_heli": "Elicotteri",
+        "p_cas": "Includi aerei fino a +1,0 BR", "p_cas_warning": "Attenzione: un aereo con BR superiore a quello terrestre aumenta il BR massimo della lineup e può farti affrontare avversari con BR più alto.", "p_heli": "Elicotteri",
         "p_ui": "Interfaccia", "p_lang": "Lingua",
         "t_refreshed": "Dati aggiornati", "t_slot": "Slot sconosciuto: {s}",
         "t_pdf_ok": "PDF salvato: {n}", "t_pdf_ko": "Esportazione non riuscita: {e}",
@@ -158,6 +161,7 @@ STRINGS = {
         "p_air": "Aerei (caccia, attaccanti, bombardieri)", "air_naval": "Aerei",
         "mode_title": "Scegli una modalità", "mode_ground": "RB terrestre misto",
         "mode_ground_desc": "Carri, veicoli leggeri, contraerea, con CAS ed elicotteri opzionali",
+        "mode_ground_note": "Aggiungere aerei fino a +1,0 BR è facoltativo e si può attivare nelle Preferenze. Il matchmaking usa il BR più alto dell’intera lineup, inclusi gli aerei: carri a 13,3 con un aereo a 14,3 vengono considerati una lineup da 14,3.",
         "mode_naval": "RB navale misto", "mode_naval_desc": "Barche, cacciatorpediniere, incrociatori e corazzate",
         "mode_inf": "Fanteria", "mode_inf_desc": "Non ancora nel gioco", "not_yet": "Non ancora",
         "not_yet_toast": "La modalità fanteria non è ancora nel gioco.",
@@ -175,7 +179,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = un escalón de BR, 1.0 = ventana de emparejamiento",
         "p_slots": "Slots",
         "p_incl": "Incluir", "p_prem": "Vehículos premium, de pack y de evento",
-        "p_cas": "CAS (cazas, atacantes, bombarderos)", "p_heli": "Helicópteros",
+        "p_cas": "Incluir aviones hasta +1,0 BR", "p_cas_warning": "Atención: un avión por encima del BR terrestre aumenta el BR máximo de la alineación y puede emparejarte contra rivales de BR superior.", "p_heli": "Helicópteros",
         "p_ui": "Interfaz", "p_lang": "Idioma",
         "t_refreshed": "Datos actualizados", "t_slot": "Slot desconocido: {s}",
         "t_pdf_ok": "PDF guardado: {n}", "t_pdf_ko": "Error al exportar: {e}",
@@ -183,6 +187,7 @@ STRINGS = {
         "p_air": "Aviones (cazas, atacantes, bombarderos)", "air_naval": "Aviones",
         "mode_title": "Elige un modo", "mode_ground": "RB terrestre mixto",
         "mode_ground_desc": "Tanques, vehículos ligeros, antiaéreos, con CAS y helicópteros opcionales",
+        "mode_ground_note": "Añadir aviones hasta +1,0 BR es opcional y se puede activar en Preferencias. El emparejamiento usa el BR más alto de toda la alineación, incluidos los aviones: tanques de 13,3 con un avión de 14,3 cuentan como una alineación de 14,3.",
         "mode_naval": "RB naval mixto", "mode_naval_desc": "Lanchas, destructores, cruceros y acorazados",
         "mode_inf": "Infantería", "mode_inf_desc": "Aún no está en el juego", "not_yet": "Aún no",
         "not_yet_toast": "El modo infantería aún no está en el juego.",
@@ -200,7 +205,7 @@ STRINGS = {
         "p_gap_sub": "0.4 = одна ступень БР, 1.0 = окно подбора боёв",
         "p_slots": "Слоты",
         "p_incl": "Включать", "p_prem": "Премиумная, наборная и ивентовая техника",
-        "p_cas": "CAS (истребители, штурмовики, бомбардировщики)", "p_heli": "Вертолёты",
+        "p_cas": "Добавлять самолёты до +1,0 БР", "p_cas_warning": "Внимание: самолёт с БР выше наземной техники повышает максимальный БР всей линейки и может привести к боям с противниками более высокого БР.", "p_heli": "Вертолёты",
         "p_ui": "Интерфейс", "p_lang": "Язык",
         "t_refreshed": "Данные обновлены", "t_slot": "Неизвестный слот: {s}",
         "t_pdf_ok": "PDF сохранён: {n}", "t_pdf_ko": "Ошибка экспорта: {e}",
@@ -208,6 +213,7 @@ STRINGS = {
         "p_air": "Самолёты (истребители, штурмовики, бомбардировщики)", "air_naval": "Самолёты",
         "mode_title": "Выберите режим", "mode_ground": "Смешанные наземные РБ",
         "mode_ground_desc": "Танки, лёгкая техника, ЗСУ, по желанию штурмовики и вертолёты",
+        "mode_ground_note": "Добавление самолётов до +1,0 БР — необязательная настройка, её можно включить в настройках. Подбор боя учитывает максимальный БР всей линейки, включая самолёты: танки 13,3 с самолётом 14,3 считаются линейкой 14,3.",
         "mode_naval": "Смешанные морские РБ", "mode_naval_desc": "Катера, эсминцы, крейсеры и линкоры",
         "mode_inf": "Пехота", "mode_inf_desc": "Ещё нет в игре", "not_yet": "Пока нет",
         "not_yet_toast": "Режима пехоты в игре пока нет.",
@@ -724,8 +730,14 @@ class MainWindow(Adw.ApplicationWindow):
                 row.add_css_class("dim-label")
                 row.connect("activated", lambda *_: self._toast(self.t("not_yet_toast")))
             lb.append(row)
+        note = Gtk.Label(label=self.t("mode_ground_note"), xalign=0, wrap=True,
+                         selectable=True, css_classes=["dim-label"])
+        note.set_margin_top(12)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        content.append(lb)
+        content.append(note)
         return Adw.StatusPage(title=self.t("mode_title"),
-                              child=Adw.Clamp(maximum_size=480, child=lb))
+                              child=Adw.Clamp(maximum_size=560, child=content))
 
     def _mode_icons(self, mode):
         """Rangée d'icônes de types de véhicules (char, avion, hélico…) d'un mode."""
@@ -1055,7 +1067,9 @@ class MainWindow(Adw.ApplicationWindow):
         grp2 = Adw.PreferencesGroup(title=self.t("p_incl"))
         page.add(grp2)
         sw_prem = Adw.SwitchRow(title=self.t("p_prem"), active=self.opts.include_premium)
-        sw_cas = Adw.SwitchRow(title=self.t("p_air" if mode == "naval" else "p_cas"), active=self.opts.cas)
+        sw_cas = Adw.SwitchRow(title=self.t("p_air" if mode == "naval" else "p_cas"),
+                               subtitle=None if mode == "naval" else self.t("p_cas_warning"),
+                               active=self.opts.cas)
         sw_heli = Adw.SwitchRow(title=self.t("p_heli"), active=self.opts.heli)
         for r in (sw_prem, sw_cas, sw_heli):
             grp2.add(r)
