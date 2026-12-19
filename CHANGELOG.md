@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-19
+
+### Added
+- Optional Ground RB aircraft inclusion up to +1.0 BR, with a Preferences warning explaining that aircraft can raise the lineup's effective matchmaking BR.
+- Home-screen explanation of the aircraft option and its matchmaking consequence, translated into all six interface languages.
+
+### Changed
+- Keep Ground RB aircraft excluded by default; aircraft inclusion is controlled by the user's saved preference (and the `--cas` CLI flag).
+- Keep the minimum vehicle threshold based on ground vehicles only.
+
 ## [1.1.1] - 2026-12-12
 
 ### Added
@@ -35,7 +45,8 @@ First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.p
 ### Changed
 - New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
 
-[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/pixtolero/wt-br-lineups/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pixtolero/wt-br-lineups/releases/tag/v1.0.0
