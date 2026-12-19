@@ -544,7 +544,7 @@ def generate_lineups(vehicles, args):
             if mode == "ground":
                 air_window = [v for v in grounds
                               if v["class"] in CAS_CLASSES
-                              and top - gap - 1e-9 <= v["br"] <= top + args.air_br_allowance + 1e-9]
+                              and v["br"] <= top + args.air_br_allowance + 1e-9]
                 window = ground_window + air_window
             else:
                 window = ground_window + [v for v in grounds if v["class"] in air_ok
