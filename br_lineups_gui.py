@@ -83,6 +83,7 @@ STRINGS = {
         "p_air": "Avions (chasseurs, attaquants, bombardiers)", "air_naval": "Avions",
         "mode_title": "Choisis un mode", "mode_ground": "RB terrestre mixte",
         "mode_ground_desc": "Chars, véhicules légers, DCA, avec CAS et hélicoptères en option",
+        "mode_ground_note": "Avions en RB terrestre : leur BR peut dépasser de 1,0 celui du meilleur véhicule terrestre (ex. chars à 13,3 → avion jusqu’à 14,3). Attention : le matchmaking utilise le BR le plus élevé de toute la lineup, avion compris. Une lineup terrestre à 13,3 avec un avion à 14,3 sera donc considérée comme une lineup à 14,3.",
         "mode_naval": "RB naval mixte", "mode_naval_desc": "Bateaux, destroyers, croiseurs et cuirassés",
         "mode_inf": "Infanterie", "mode_inf_desc": "Pas encore disponible dans le jeu", "not_yet": "Pas encore",
         "not_yet_toast": "Le mode infanterie n'existe pas encore dans le jeu.",
@@ -108,6 +109,7 @@ STRINGS = {
         "p_air": "Aircraft (fighters, attackers, bombers)", "air_naval": "Aircraft",
         "mode_title": "Choose a mode", "mode_ground": "Mixed ground RB",
         "mode_ground_desc": "Tanks, light vehicles, SPAA, with optional CAS and helicopters",
+        "mode_ground_note": "Aircraft in Ground RB may be up to 1.0 BR above the highest ground vehicle (e.g. 13.3 tanks → aircraft up to 14.3). Important: matchmaking uses the highest BR in the entire lineup, including aircraft. A 13.3 ground lineup with a 14.3 aircraft is therefore treated as a 14.3 lineup.",
         "mode_naval": "Mixed naval RB", "mode_naval_desc": "Boats, destroyers, cruisers and battleships",
         "mode_inf": "Infantry", "mode_inf_desc": "Not in the game yet", "not_yet": "Not yet",
         "not_yet_toast": "Infantry mode isn't in the game yet.",
@@ -133,6 +135,7 @@ STRINGS = {
         "p_air": "Flugzeuge (Jäger, Schlachtflugzeuge, Bomber)", "air_naval": "Flugzeuge",
         "mode_title": "Modus wählen", "mode_ground": "Gemischte Bodenschlacht (RB)",
         "mode_ground_desc": "Panzer, leichte Fahrzeuge, Flak, optional mit CAS und Hubschraubern",
+        "mode_ground_note": "Flugzeuge in Ground RB dürfen bis zu 1,0 BR über dem höchsten Bodenfahrzeug liegen (z. B. Panzer 13,3 → Flugzeug bis 14,3). Wichtig: Für das Matchmaking zählt der höchste BR der gesamten Zusammenstellung, einschließlich Flugzeugen. Eine Boden-Lineup mit 13,3 und einem Flugzeug mit 14,3 wird daher als 14,3-Lineup behandelt.",
         "mode_naval": "Gemischte Seeschlacht (RB)", "mode_naval_desc": "Boote, Zerstörer, Kreuzer und Schlachtschiffe",
         "mode_inf": "Infanterie", "mode_inf_desc": "Noch nicht im Spiel", "not_yet": "Noch nicht",
         "not_yet_toast": "Der Infanterie-Modus ist noch nicht im Spiel.",
@@ -158,6 +161,7 @@ STRINGS = {
         "p_air": "Aerei (caccia, attaccanti, bombardieri)", "air_naval": "Aerei",
         "mode_title": "Scegli una modalità", "mode_ground": "RB terrestre misto",
         "mode_ground_desc": "Carri, veicoli leggeri, contraerea, con CAS ed elicotteri opzionali",
+        "mode_ground_note": "Gli aerei in Ground RB possono avere un BR fino a 1,0 superiore al veicolo terrestre più alto (es. carri 13,3 → aereo fino a 14,3). Attenzione: il matchmaking usa il BR più alto dell’intera lineup, inclusi gli aerei. Una lineup terrestre da 13,3 con un aereo da 14,3 viene quindi considerata una lineup da 14,3.",
         "mode_naval": "RB navale misto", "mode_naval_desc": "Barche, cacciatorpediniere, incrociatori e corazzate",
         "mode_inf": "Fanteria", "mode_inf_desc": "Non ancora nel gioco", "not_yet": "Non ancora",
         "not_yet_toast": "La modalità fanteria non è ancora nel gioco.",
@@ -183,6 +187,7 @@ STRINGS = {
         "p_air": "Aviones (cazas, atacantes, bombarderos)", "air_naval": "Aviones",
         "mode_title": "Elige un modo", "mode_ground": "RB terrestre mixto",
         "mode_ground_desc": "Tanques, vehículos ligeros, antiaéreos, con CAS y helicópteros opcionales",
+        "mode_ground_note": "Los aviones en Ground RB pueden tener hasta 1,0 BR más que el vehículo terrestre de mayor BR (p. ej., tanques 13,3 → avión hasta 14,3). Importante: el emparejamiento usa el BR más alto de toda la alineación, incluidos los aviones. Por tanto, una alineación terrestre de 13,3 con un avión de 14,3 se considera una alineación de 14,3.",
         "mode_naval": "RB naval mixto", "mode_naval_desc": "Lanchas, destructores, cruceros y acorazados",
         "mode_inf": "Infantería", "mode_inf_desc": "Aún no está en el juego", "not_yet": "Aún no",
         "not_yet_toast": "El modo infantería aún no está en el juego.",
@@ -208,6 +213,7 @@ STRINGS = {
         "p_air": "Самолёты (истребители, штурмовики, бомбардировщики)", "air_naval": "Самолёты",
         "mode_title": "Выберите режим", "mode_ground": "Смешанные наземные РБ",
         "mode_ground_desc": "Танки, лёгкая техника, ЗСУ, по желанию штурмовики и вертолёты",
+        "mode_ground_note": "В Ground RB самолёты могут иметь БР на 1,0 выше, чем наземная машина с наивысшим БР (например, танки 13,3 → самолёт до 14,3). Важно: подбор боя учитывает наивысший БР всей линейки, включая самолёты. Поэтому наземная линейка 13,3 с самолётом 14,3 считается линейкой 14,3.",
         "mode_naval": "Смешанные морские РБ", "mode_naval_desc": "Катера, эсминцы, крейсеры и линкоры",
         "mode_inf": "Пехота", "mode_inf_desc": "Ещё нет в игре", "not_yet": "Пока нет",
         "not_yet_toast": "Режима пехоты в игре пока нет.",
@@ -724,8 +730,12 @@ class MainWindow(Adw.ApplicationWindow):
                 row.add_css_class("dim-label")
                 row.connect("activated", lambda *_: self._toast(self.t("not_yet_toast")))
             lb.append(row)
+        note = Gtk.Label(label=self.t("mode_ground_note"), xalign=0, wrap=True,
+                         selectable=True, css_classes=["dim-label"])
+        note.set_margin_top(12)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, children=[lb, note])
         return Adw.StatusPage(title=self.t("mode_title"),
-                              child=Adw.Clamp(maximum_size=480, child=lb))
+                              child=Adw.Clamp(maximum_size=560, child=content))
 
     def _mode_icons(self, mode):
         """Rangée d'icônes de types de véhicules (char, avion, hélico…) d'un mode."""
