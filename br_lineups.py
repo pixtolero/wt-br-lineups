@@ -147,7 +147,7 @@ NAVAL_CLASSES = {"Boat", "Barge", "Frigate", "Destroyer", "Cruiser", "Battleship
 # Canonical class names, keyed by UPPERCASE, so --slots is case-insensitive.
 CLASS_CANON = {c.upper(): c for c in GROUND_CLASSES | AIR_CLASSES | NAVAL_CLASSES}
 
-DEFAULT_SLOTS = ["MBT", "MBT", "TD", "Light", "SPAA"]
+DEFAULT_SLOTS = ["MBT", "MBT", "TD", "Light", "SPAA", "Fighter", "CAS"]
 DEFAULT_NAVAL_SLOTS = ["Destroyer", "Destroyer", "Cruiser", "Boat", "Boat"]
 
 # Ship types are matched by substring when no exact token matched (the API's exact spelling of
@@ -488,7 +488,9 @@ def compose_lineup(window, slots, fallback=GROUND_CLASSES):
     pool = sorted(window, key=lambda v: (-v["br"], v["id"]))
     for slot in slots:
         pick = next((v for v in pool if v["class"] == slot and v["id"] not in used), None)
-        if pick is None:
+        # Only ground/naval slots may fall back to another class. An empty aircraft
+        # slot must not be silently filled with an extra tank (or ship).
+        if pick is None and slot in fallback:
             pick = next((v for v in pool if v["class"] in fallback and v["id"] not in used), None)
         if pick:
             lineup.append(pick)
@@ -501,10 +503,13 @@ def generate_lineups(vehicles, args):
     out = []
     mode = getattr(args, "mode", "ground")
     main_classes = MODES[mode]["classes"]
-    air_ok = set()
-    if args.cas:                                 # fighters / attackers / bombers (ground and naval)
+    # In Ground RB, aircraft are included by default: their allowed BR can be
+    # up to --air-br-allowance above the ground lineup BR. Keep --cas for backward
+    # compatibility with older commands; it is no longer required in ground mode.
+    air_ok = set(CAS_CLASSES) if mode == "ground" else set()
+    if args.cas and mode == "naval":             # legacy opt-in for aircraft in Naval RB
         air_ok |= CAS_CLASSES
-    if args.heli and mode == "ground":           # helicopters only make sense in ground lineups
+    if args.heli and mode == "ground":           # helicopters remain opt-in
         air_ok |= HELI_CLASSES
     countries = COUNTRIES if args.country == "all" else [args.country]
     for ctry in countries:
@@ -529,9 +534,21 @@ def generate_lineups(vehicles, args):
                 continue
             if args.range and not (args.range[0] <= top <= args.range[1]):
                 continue
-            window = [v for v in grounds if top - gap - 1e-9 <= v["br"] <= top + 1e-9]
-            if len(window) < args.min_vehicles:
+            # The minimum-vehicle threshold is based on ground vehicles only;
+            # aircraft are supplementary lineup slots and may sit up to +1.0 BR.
+            ground_window = [v for v in grounds
+                             if v["class"] in main_classes
+                             and top - gap - 1e-9 <= v["br"] <= top + 1e-9]
+            if len(ground_window) < args.min_vehicles:
                 continue
+            if mode == "ground":
+                air_window = [v for v in grounds
+                              if v["class"] in CAS_CLASSES
+                              and top - gap - 1e-9 <= v["br"] <= top + args.air_br_allowance + 1e-9]
+                window = ground_window + air_window
+            else:
+                window = ground_window + [v for v in grounds if v["class"] in air_ok
+                                          and top - gap - 1e-9 <= v["br"] <= top + 1e-9]
             lineup = compose_lineup(window, list(args.slots), main_classes)
             if len(lineup) >= max(2, args.min_vehicles - 2):
                 out.append({"country": ctry, "top_br": top, "mode": mode,
@@ -873,16 +890,17 @@ def main():
     ap.add_argument("--br", type=float, default=None, help="only lineups with this exact top BR")
     ap.add_argument("--range", default=None, help="top-BR range, e.g. 5.0-7.0")
     ap.add_argument("--br-gap", type=float, default=0.4,
-                    help="max BR distance below the top vehicle (0.4 = one BR step, default; 1.0 = RB matchmaking)")
+                    help="max BR distance below the top ground vehicle (0.4 = one BR step, default; 1.0 = RB matchmaking)")
+    ap.add_argument("--air-br-allowance", type=float, default=1.0,
+                    help="in Ground RB, allow aircraft up to this many BR above the lineup top BR (default: 1.0)")
     ap.add_argument("--slots", default=None,
                     help="comma-separated classes; default depends on --mode "
-                         "(ground: MBT,MBT,TD,Light,SPAA — naval: Destroyer,Destroyer,Cruiser,Boat,Boat)")
+                         "(ground: MBT,MBT,TD,Light,SPAA,Fighter,CAS — naval: Destroyer,Destroyer,Cruiser,Boat,Boat)")
     ap.add_argument("--min-vehicles", type=int, default=3)
     ap.add_argument("--include-premium", action="store_true",
                     help="also include premium/pack/marketplace/event vehicles")
     ap.add_argument("--cas", action="store_true",
-                    help="allow aircraft (fighters/attackers/bombers) in lineups: ground RB BR in ground mode, "
-                         "air RB BR in naval mode (add Fighter/CAS to --slots)")
+                    help="legacy option: aircraft are already included by default in Ground RB; enables them in Naval RB")
     ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
     ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
     ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
