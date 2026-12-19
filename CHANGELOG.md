@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-19
+
+### Fixed
+- Fix GUI lineup generation when Ground RB aircraft inclusion is enabled by initializing the aircraft BR allowance in the GUI options.
+- Display GUI generation errors instead of leaving the loading screen running indefinitely.
+
 ## [1.1.2] - 2026-12-19
 
 ### Added
@@ -45,7 +51,8 @@ First public release. (Earlier internal numbering v3–v4.3 in the `br_lineups.p
 ### Changed
 - New blue application icon (tank); SVG source in `packaging/icon-source.svg`.
 
-[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/pixtolero/wt-br-lineups/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/pixtolero/wt-br-lineups/compare/v1.0.0...v1.1.0
