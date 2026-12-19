@@ -602,7 +602,8 @@ class MainWindow(Adw.ApplicationWindow):
             br_gap=float(saved.get("br_gap", 0.4)), slots=list(self.slots_by_mode[self.last_mode]),
             min_vehicles=3,
             include_premium=bool(saved.get("include_premium", False)),
-            cas=self.cas_by_mode[self.last_mode], heli=bool(saved.get("heli", False)), update=False)
+            cas=self.cas_by_mode[self.last_mode], heli=bool(saved.get("heli", False)),
+            air_br_allowance=1.0, update=False)
 
         self._build_ui()
         self.reload(force=False)
@@ -816,8 +817,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name("loading")
 
         def work():
-            lineups = br.generate_lineups(self.vehicles, self.opts)
-            GLib.idle_add(self._regenerated, lineups)
+            try:
+                lineups = br.generate_lineups(self.vehicles, self.opts)
+                GLib.idle_add(self._regenerated, lineups)
+            except Exception as exc:
+                GLib.idle_add(self._failed, str(exc))
 
         threading.Thread(target=work, daemon=True).start()
 
