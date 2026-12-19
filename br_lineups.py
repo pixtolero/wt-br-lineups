@@ -900,7 +900,7 @@ def main():
     ap.add_argument("--include-premium", action="store_true",
                     help="also include premium/pack/marketplace/event vehicles")
     ap.add_argument("--cas", action="store_true",
-                    help="legacy option: aircraft are already included by default in Ground RB; enables them in Naval RB")
+                    help="include aircraft in Ground RB (up to --air-br-allowance above ground BR) or Naval RB")
     ap.add_argument("--heli", action="store_true", help="allow helicopters in lineups (ground RB BR used)")
     ap.add_argument("--update", action="store_true", help="force re-download of the vehicle list")
     ap.add_argument("--inspect", nargs="?", const="", metavar="FILTER",
