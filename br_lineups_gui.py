@@ -895,7 +895,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _lineup_widget(self, lineup, gen):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         head = Gtk.Box(spacing=8)
-        head.append(Gtk.Label(label=f"Top BR {lineup['top_br']:g}", css_classes=["lineup-title"]))
+        head.append(Gtk.Label(label=f"Top BR {br.br_label(lineup)}", css_classes=["lineup-title"]))
         head.append(Gtk.Label(label=self.t("n_vehicles", n=len(lineup["vehicles"])),
                               css_classes=["dim-label"], valign=Gtk.Align.END))
         box.append(head)
