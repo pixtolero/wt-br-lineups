@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — versioning:
 
 ## [Unreleased]
 
+### Added
+- Home page: list of the latest RB Battle Rating changes, detected when the vehicle list is refreshed, with a nation filter.
+- Copy a lineup to the clipboard.
+- Keyboard shortcuts: Ctrl+F (search), Ctrl+R or F5 (refresh), Ctrl+E (export PDF), Ctrl+M (mode selection).
+
+### Changed
+- Search covers all nations and ignores case, accents, spaces and punctuation.
+
+### Fixed
+- Show the matchmaking BR when an aircraft is above the ground BR of a lineup (GUI, PDF, Markdown; `mm_br` in JSON).
+
 ## [1.1.3] - 2026-12-19
 
 ### Fixed

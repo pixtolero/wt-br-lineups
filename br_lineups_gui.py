@@ -39,6 +39,7 @@ import argparse
 import json
 import sys
 import threading
+import unicodedata
 import time
 import urllib.request
 from collections import defaultdict
@@ -64,6 +65,7 @@ LANG_NAMES = {"fr": "Français", "en": "English", "de": "Deutsch", "it": "Italia
               "es": "Español", "ru": "Русский"}
 STRINGS = {
     "fr": {
+        "br_changes": "Changements de BR", "br_detected": "Détectés le {d}", "see_all": "Voir tout ({n})", "see_less": "Réduire", "copy": "Copier le lineup", "t_copied": "Lineup copié", "more_results": "{n} autres lineups : précise la recherche",
         "all": "Tout", "nations": "Nations", "search": "Rechercher", "refresh": "Actualiser depuis l'API",
         "export": "Exporter en PDF", "prefs": "Préférences", "search_ph": "Nom de véhicule",
         "loading": "Chargement des véhicules…", "load_fail": "Échec du chargement",
@@ -90,6 +92,7 @@ STRINGS = {
         "change_mode": "Changer de mode", "p_ask_mode": "Demander le mode au démarrage",
     },
     "en": {
+        "br_changes": "BR changes", "br_detected": "Detected on {d}", "see_all": "Show all ({n})", "see_less": "Show less", "copy": "Copy lineup", "t_copied": "Lineup copied", "more_results": "{n} more lineups: refine your search",
         "all": "All", "nations": "Nations", "search": "Search", "refresh": "Refresh from the API",
         "export": "Export to PDF", "prefs": "Preferences", "search_ph": "Vehicle name",
         "loading": "Loading vehicles…", "load_fail": "Couldn't load vehicles",
@@ -116,6 +119,7 @@ STRINGS = {
         "change_mode": "Change mode", "p_ask_mode": "Ask for the mode at startup",
     },
     "de": {
+        "br_changes": "BR-Änderungen", "br_detected": "Erkannt am {d}", "see_all": "Alle anzeigen ({n})", "see_less": "Weniger anzeigen", "copy": "Lineup kopieren", "t_copied": "Lineup kopiert", "more_results": "{n} weitere Lineups: Suche verfeinern",
         "all": "Alle", "nations": "Nationen", "search": "Suchen", "refresh": "Von der API aktualisieren",
         "export": "Als PDF exportieren", "prefs": "Einstellungen", "search_ph": "Fahrzeugname",
         "loading": "Fahrzeuge werden geladen…", "load_fail": "Laden fehlgeschlagen",
@@ -142,6 +146,7 @@ STRINGS = {
         "change_mode": "Modus wechseln", "p_ask_mode": "Modus beim Start abfragen",
     },
     "it": {
+        "br_changes": "Modifiche del BR", "br_detected": "Rilevate il {d}", "see_all": "Mostra tutto ({n})", "see_less": "Mostra meno", "copy": "Copia lineup", "t_copied": "Lineup copiato", "more_results": "Altri {n} lineup: affina la ricerca",
         "all": "Tutti", "nations": "Nazioni", "search": "Cerca", "refresh": "Aggiorna dall'API",
         "export": "Esporta in PDF", "prefs": "Preferenze", "search_ph": "Nome del veicolo",
         "loading": "Caricamento dei veicoli…", "load_fail": "Caricamento non riuscito",
@@ -168,6 +173,7 @@ STRINGS = {
         "change_mode": "Cambia modalità", "p_ask_mode": "Chiedi la modalità all'avvio",
     },
     "es": {
+        "br_changes": "Cambios de BR", "br_detected": "Detectados el {d}", "see_all": "Ver todo ({n})", "see_less": "Ver menos", "copy": "Copiar alineación", "t_copied": "Alineación copiada", "more_results": "{n} alineaciones más: afina la búsqueda",
         "all": "Todo", "nations": "Naciones", "search": "Buscar", "refresh": "Actualizar desde la API",
         "export": "Exportar a PDF", "prefs": "Preferencias", "search_ph": "Nombre del vehículo",
         "loading": "Cargando vehículos…", "load_fail": "Error al cargar",
@@ -194,6 +200,7 @@ STRINGS = {
         "change_mode": "Cambiar de modo", "p_ask_mode": "Preguntar el modo al iniciar",
     },
     "ru": {
+        "br_changes": "Изменения БР", "br_detected": "Обнаружены {d}", "see_all": "Показать все ({n})", "see_less": "Свернуть", "copy": "Копировать состав", "t_copied": "Состав скопирован", "more_results": "Ещё составов: {n}. Уточните поиск",
         "all": "Все", "nations": "Нации", "search": "Поиск", "refresh": "Обновить из API",
         "export": "Экспорт в PDF", "prefs": "Настройки", "search_ph": "Название техники",
         "loading": "Загрузка техники…", "load_fail": "Не удалось загрузить данные",
@@ -295,6 +302,16 @@ MODE_ICONS = {
 }
 ICON_FALLBACK = {"wt-tank-symbolic": "▣", "wt-plane-symbolic": "✈", "wt-heli-symbolic": "🚁",
                  "wt-ship-symbolic": "🚢", "wt-soldier-symbolic": "🪖"}
+
+
+def fold(text):
+    """Search key: ignores case, accents, spaces and punctuation ("t34" matches "T-34")."""
+    decomposed = unicodedata.normalize("NFKD", str(text))
+    return "".join(c for c in decomposed.casefold() if c.isalnum())
+
+
+MAX_SEARCH_RESULTS = 40          # cards (and thumbnails) built for an all-nations search
+MAX_CHANGES = 8                  # BR changes shown on the home page before "Show all"
 
 
 def sanitize_slots(values, mode):
@@ -606,6 +623,7 @@ class MainWindow(Adw.ApplicationWindow):
             air_br_allowance=1.0, update=False)
 
         self._build_ui()
+        self._add_shortcuts()
         self.reload(force=False)
 
     def t(self, key, **kw):
@@ -639,6 +657,7 @@ class MainWindow(Adw.ApplicationWindow):
         # sidebar
         self.nation_list = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self.nation_list.connect("row-selected", self._on_nation_selected)
+        self.nation_list.connect("row-activated", self._on_nation_activated)
         side_scroll = Gtk.ScrolledWindow(child=self.nation_list, vexpand=True)
         side_tb = Adw.ToolbarView(content=side_scroll)
         side_tb.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title=self.t("nations"), subtitle="")))
@@ -660,6 +679,11 @@ class MainWindow(Adw.ApplicationWindow):
         prefs = Gtk.Button(icon_name="emblem-system-symbolic", tooltip_text=self.t("prefs"))
         prefs.connect("clicked", self._on_prefs)
         header.pack_end(prefs)
+
+        self.search_btn.set_tooltip_text(self.t("search") + " (Ctrl+F)")
+        refresh.set_tooltip_text(self.t("refresh") + " (Ctrl+R)")
+        pdf.set_tooltip_text(self.t("export") + " (Ctrl+E)")
+        mode_btn.set_tooltip_text(self.t("change_mode") + " (Ctrl+M)")
 
         # search bar
         self.entry = Gtk.SearchEntry(placeholder_text=self.t("search_ph"), hexpand=True)
@@ -737,8 +761,85 @@ class MainWindow(Adw.ApplicationWindow):
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         content.append(lb)
         content.append(note)
+        self.changes_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=18)
+        content.append(self.changes_box)
+        self._fill_changes()
         return Adw.StatusPage(title=self.t("mode_title"),
                               child=Adw.Clamp(maximum_size=560, child=content))
+
+    # -- changements de BR (accueil) -----------------------------------------
+    def _fill_changes(self):
+        """Dernier lot de changements de BR ; rien tant qu'aucun changement n'a été détecté."""
+        while (c := self.changes_box.get_first_child()):
+            self.changes_box.remove(c)
+        data = br.load_br_changes()
+        if not data:
+            return
+        day = "/".join(reversed(data["date"].split("-")))
+        codes = [c for c in br.COUNTRIES if any(x["country"] == c for x in data["changes"])]
+
+        head = Gtk.Box(spacing=8)
+        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        titles.append(Gtk.Label(label=self.t("br_changes"), xalign=0, css_classes=["title-4"]))
+        titles.append(Gtk.Label(label=self.t("br_detected", d=day), xalign=0, css_classes=["dim-label"]))
+        head.append(titles)
+        pick = Gtk.DropDown.new_from_strings(
+            [self.t("all")] + [nation_label(c, self.lang) for c in codes])
+        pick.set_valign(Gtk.Align.CENTER)
+        head.append(pick)
+        rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        more = Gtk.Button(halign=Gtk.Align.CENTER, css_classes=["flat"])
+        for w in (head, rows, more):
+            self.changes_box.append(w)
+        expanded = [False]
+
+        def show(*_):
+            i = pick.get_selected()
+            items = [x for x in data["changes"] if i == 0 or x["country"] == codes[i - 1]]
+            while (c := rows.get_first_child()):
+                rows.remove(c)
+            for x in items if expanded[0] else items[:MAX_CHANGES]:
+                up = x["new"] > x["old"]
+                row = Adw.ActionRow(title=x["name"], use_markup=False,
+                                    subtitle=f"{nation_label(x['country'], self.lang)} · {x['class']}")
+                row.add_prefix(Gtk.Label(label="▲" if up else "▼",
+                                         css_classes=["error" if up else "success"]))
+                row.add_suffix(Gtk.Label(label=f"{x['old']:g} → {x['new']:g}", css_classes=["numeric"]))
+                rows.append(row)
+            more.set_visible(len(items) > MAX_CHANGES)
+            more.set_label(self.t("see_less") if expanded[0] else self.t("see_all", n=len(items)))
+
+        def toggle(*_):
+            expanded[0] = not expanded[0]
+            show()
+
+        pick.connect("notify::selected", show)
+        more.connect("clicked", toggle)
+        show()
+
+    # -- raccourcis clavier --------------------------------------------------
+    def _add_shortcuts(self):
+        def browsing():
+            return self.mode is not None and self.data_ready and \
+                self.stack.get_visible_child_name() in ("content", "empty")
+
+        def search():
+            if browsing():
+                self.search_btn.set_active(not self.search_btn.get_active())
+                if self.search_btn.get_active():
+                    self.entry.grab_focus()
+
+        def export():
+            if browsing():
+                self._on_export_pdf()
+
+        ctrl = Gtk.ShortcutController(scope=Gtk.ShortcutScope.GLOBAL)
+        for keys, action in (("<Control>f", search), ("<Control>r|F5", lambda: self.reload(force=True)),
+                             ("<Control>e", export), ("<Control>m", self._show_modes)):
+            ctrl.add_shortcut(Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string(keys),
+                Gtk.CallbackAction.new(lambda _w, _a, f=action: f() or True)))
+        self.add_controller(ctrl)
 
     def _mode_icons(self, mode):
         """Rangée d'icônes de types de véhicules (char, avion, hélico…) d'un mode."""
@@ -805,6 +906,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _loaded(self, vehicles, urls, tags, flags, forced):
         self.vehicles, self.image_urls, self.tags, self.flags = vehicles, urls, tags, flags
         self.data_ready = True
+        self._fill_changes()
         if forced:
             self._toast(self.t("t_refreshed"))
         if self.mode is not None:                   # sinon l'écran de choix reste affiché
@@ -867,8 +969,15 @@ class MainWindow(Adw.ApplicationWindow):
             self.band = rng
             self.render()
 
+    def _on_nation_activated(self, _lb, _row):
+        """Clic sur une nation pendant une recherche : on quitte la recherche."""
+        if self.query:
+            self.entry.set_text("")
+            self.query = ""
+            self.render()
+
     def _on_search(self, entry):
-        self.query = entry.get_text().strip().lower()
+        self.query = fold(entry.get_text())
         self.render()
 
     # -- rendu des lineups ----------------------------------------------------
@@ -880,24 +989,37 @@ class MainWindow(Adw.ApplicationWindow):
         while (c := self.content_box.get_first_child()):
             self.content_box.remove(c)
 
-        shown = 0
-        for l in sorted((x for x in self.lineups if x["country"] == self.nation),
-                        key=lambda x: -x["top_br"]):
-            if self.band and not (self.band[0] <= l["top_br"] <= self.band[1]):
-                continue
-            if self.query and not any(self.query in v["name"].lower() for v in l["vehicles"]):
-                continue
-            shown += 1
+        # Une recherche porte sur toutes les nations, sinon seule la nation choisie est affichée.
+        order = {c: i for i, c in enumerate(br.COUNTRIES)}
+        matches = [l for l in self.lineups
+                   if (self.query or l["country"] == self.nation)
+                   and (not self.band or self.band[0] <= l["top_br"] <= self.band[1])
+                   and (not self.query or any(self.query in fold(v["name"]) for v in l["vehicles"]))]
+        matches.sort(key=lambda l: (order.get(l["country"], 99), -l["top_br"]))
+        shown = matches[:MAX_SEARCH_RESULTS] if self.query else matches
+        country = None
+        for l in shown:
+            if self.query and l["country"] != country:
+                country = l["country"]
+                self.content_box.append(Gtk.Label(label=nation_label(country, self.lang), xalign=0,
+                                                  css_classes=["title-2"]))
             self.content_box.append(self._lineup_widget(l, gen))
+        if len(matches) > len(shown):
+            self.content_box.append(Gtk.Label(label=self.t("more_results", n=len(matches) - len(shown)),
+                                              css_classes=["dim-label"]))
         self.stack.set_visible_child_name("content" if shown else "empty")
         self.scroll.get_vadjustment().set_value(0)
 
     def _lineup_widget(self, lineup, gen):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         head = Gtk.Box(spacing=8)
-        head.append(Gtk.Label(label=f"Top BR {lineup['top_br']:g}", css_classes=["lineup-title"]))
+        head.append(Gtk.Label(label=f"Top BR {br.br_label(lineup)}", css_classes=["lineup-title"]))
         head.append(Gtk.Label(label=self.t("n_vehicles", n=len(lineup["vehicles"])),
                               css_classes=["dim-label"], valign=Gtk.Align.END))
+        copy = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text=self.t("copy"),
+                          css_classes=["flat"])
+        copy.connect("clicked", lambda *_: self._copy_lineup(lineup))
+        head.append(copy)
         box.append(head)
 
         body = Gtk.Box(spacing=18, halign=Gtk.Align.START)
@@ -915,6 +1037,11 @@ class MainWindow(Adw.ApplicationWindow):
             body.append(self._air_column(air, gen))
         box.append(body)
         return box
+
+    def _copy_lineup(self, lineup):
+        text = br.lineup_text(lineup, nation_label(lineup["country"], self.lang))
+        self.get_clipboard().set_content(Gdk.ContentProvider.new_for_value(text))
+        self._toast(self.t("t_copied"))
 
     def _thumb(self, v, gen):
         """Pile placeholder -> image, remplie en arrière-plan. Renvoie le widget."""

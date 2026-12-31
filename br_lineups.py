@@ -287,11 +287,68 @@ def load_vehicles(force=False):
             log("[warn] API unavailable — falling back to the STALE cache (BR may be outdated)")
             return cached
         raise RuntimeError("API returned no vehicles — service down or blocked?")
+    if cached is not None:
+        try:
+            record_br_changes(cached, all_vehicles)
+        except Exception as exc:        # a history problem must never block the refresh
+            log(f"[warn] BR change history not updated: {exc}")
     tmp = CACHE_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(all_vehicles), encoding="utf-8")
     tmp.replace(CACHE_FILE)      # atomic: an interrupted write can't corrupt the cache
     log(f"[ok] cached {len(all_vehicles)} vehicles -> {CACHE_FILE}")
     return all_vehicles
+
+
+# --------------------------------------------------------------------------- #
+#  BR change history                                                           #
+# --------------------------------------------------------------------------- #
+def changes_file():
+    return CACHE_FILE.with_name("br_changes.json")
+
+
+def diff_br(old_raws, new_raws):
+    """Vehicles whose RB BR differs between two API vehicle lists. Ships are compared on their
+    naval BR, everything else on the Ground RB BR. New and removed vehicles are not listed."""
+    def index(raws):
+        vehicles = dedupe_systems([normalize(r) for r in raws])
+        return {v["id"]: v for v in vehicles
+                if not v["blacklisted"] and v["br"] is not None and v["class"]}
+    old, new = index(old_raws), index(new_raws)
+    changes = []
+    for uid, v in new.items():
+        before = old.get(uid)
+        if before is None or round(before["br"], 2) == round(v["br"], 2):
+            continue
+        changes.append({"id": uid, "name": v["name"], "country": v["country"], "class": v["class"],
+                        "mode": "naval" if v["class"] in NAVAL_CLASSES else "ground",
+                        "old": before["br"], "new": v["br"]})
+    order = {c: i for i, c in enumerate(COUNTRIES)}
+    return sorted(changes, key=lambda c: (order.get(c["country"], len(order)), -c["new"], c["name"]))
+
+
+def record_br_changes(old_raws, new_raws):
+    """Save the latest batch of BR changes. A refresh without any change keeps the previous batch."""
+    changes = diff_br(old_raws, new_raws)
+    if not changes:
+        return
+    path = changes_file()
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"date": datetime.now().date().isoformat(), "changes": changes}),
+                   encoding="utf-8")
+    tmp.replace(path)
+
+
+def load_br_changes():
+    """{"date": "YYYY-MM-DD", "changes": [...]}, or None if there is no usable history."""
+    try:
+        data = json.loads(changes_file().read_text(encoding="utf-8"))
+        datetime.strptime(data["date"], "%Y-%m-%d")
+        keys = {"id", "name", "country", "class", "mode", "old", "new"}
+        if data["changes"] and all(keys <= set(c) for c in data["changes"]):
+            return data
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -498,6 +555,23 @@ def compose_lineup(window, slots, fallback=GROUND_CLASSES):
     return lineup
 
 
+def mm_br(lineup):
+    """BR used by the matchmaker: an aircraft above the ground BR raises the whole lineup."""
+    return max([lineup["top_br"], *(v["br"] for v in lineup["vehicles"])])
+
+
+def br_label(lineup):
+    top, mm = lineup["top_br"], mm_br(lineup)
+    return f"{top:g}" if mm <= top + 1e-9 else f"{top:g} (MM {mm:g})"
+
+
+def lineup_text(lineup, title):
+    """Plain-text version of one lineup, for the clipboard."""
+    lines = [f"{title} - Top BR {br_label(lineup)}"]
+    lines += [f"- {v['name']} ({v['br']:g}, {v['class']})" for v in lineup["vehicles"]]
+    return "\n".join(lines)
+
+
 def generate_lineups(vehicles, args):
     gap = args.br_gap
     out = []
@@ -564,7 +638,7 @@ def render_markdown(lineups):
         if l["country"] != cur:
             cur = l["country"]
             lines.append(f"\n## {cur.upper()}")
-        lines.append(f"\n### Top BR {l['top_br']}")
+        lines.append(f"\n### Top BR {br_label(l)}")
         for v in l["vehicles"]:
             prem = " [premium]" if v["premium"] else ""
             lines.append(f"- {v['name']} — {v['br']} {v['class']}{prem}")
@@ -814,7 +888,7 @@ def render_pdf(lineups, path, gap=0.4, mode=None):
             # a lineup block can never be split across a page or column boundary.
             block_h = BADGE_H + BADGE_GAP + ROW_H * len(l["vehicles"]) + BLOCK_GAP
             pdf._ensure(block_h)
-            pdf.br_badge(f"{l['top_br']:g}", len(l["vehicles"]))
+            pdf.br_badge(br_label(l), len(l["vehicles"]))
             y_base = pdf.top
             for i, v in enumerate(l["vehicles"]):
                 pdf.vehicle_row(y_base, i, v["name"], v["class"], v["br"], v["premium"], bold_top=(i == 0))
@@ -961,7 +1035,7 @@ def main():
         render_pdf(lineups, args.pdf, gap=args.br_gap, mode=args.mode)
 
     text = json.dumps(
-        [{"country": l["country"], "mode": l.get("mode", args.mode), "top_br": l["top_br"],
+        [{"country": l["country"], "mode": l.get("mode", args.mode), "top_br": l["top_br"], "mm_br": mm_br(l),
           "vehicles": [{"id": v["id"], "name": v["name"], "br": v["br"], "class": v["class"],
                         "premium": v["premium"]} for v in l["vehicles"]]}
          for l in lineups],

@@ -1,11 +1,11 @@
 """Tests the pure helpers of br_lineups_gui.py without GTK (extracted via ast)."""
-import ast, unittest
+import ast, unicodedata, unittest
 from pathlib import Path
 
 SRC = (Path(__file__).resolve().parent.parent / "br_lineups_gui.py").read_text(encoding="utf-8")
-WANTED_FUNCS = {"flag_emoji", "origin_iso", "vehicle_tag"}
+WANTED_FUNCS = {"flag_emoji", "origin_iso", "vehicle_tag", "fold"}
 WANTED_VARS = {"TREE_ISO", "ISO_BY_NAME", "MAIN_NAMES", "SHORT_SUFFIX"}
-ns = {}
+ns = {"unicodedata": unicodedata}
 tree = ast.parse(SRC)
 body = [n for n in tree.body
         if (isinstance(n, ast.FunctionDef) and n.name in WANTED_FUNCS)
@@ -33,6 +33,12 @@ class FlagTests(unittest.TestCase):
 
     def test_flag_emoji(self):
         self.assertEqual(ns["flag_emoji"]("FR"), "\U0001F1EB\U0001F1F7")
+
+    def test_search_fold(self):
+        fold = ns["fold"]
+        self.assertIn(fold("t34"), fold("T-34-85"))
+        self.assertIn(fold("elephant"), fold("Éléphant"))
+        self.assertEqual(fold(" - "), "")
 
     def test_tag(self):
         vt = ns["vehicle_tag"]
