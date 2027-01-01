@@ -84,7 +84,7 @@ Usage:
     python br_lineups.py --country all --include-premium --cas --heli --pdf full.pdf
 
 Lineup rule: for every top BR B of a nation, vehicles with B - br-gap <= BR <= B form a
-candidate pool; --slots composes a preset from that pool (MBT, MBT, TD, Light, SPAA by default).
+candidate pool; --slots composes a preset from that pool (MBT, MBT, TD, Light, SPAA, Fighter, CAS by default).
 Adjacent top BRs share vehicles by design (overlapping 0.4 windows).
 """
 
